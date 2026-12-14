@@ -4220,13 +4220,9 @@
         updateBadges();
         renderTodos();
         renderTasks();
-        renderCalendarView();
-        renderManualView();
-        renderAnalyticsView();
-        renderOvertimeView();
-        renderCommissionsView();
-        renderUsersList();
-        renderDashboardView();
+        // v80: solo se vuelve a dibujar la pantalla que está abierta (antes se redibujaban TODOS los módulos
+        // con cada cambio de la nube, y en el celular eso lo volvía muy lento). Las demás se dibujan al abrirlas.
+        try { renderPantallaActualV80(); } catch (e) { console.warn('render pantalla actual', e); }
       } else if (isInitial) {
         const savedSessionUserId = sessionStorage.getItem(SESSION_KEY);
         if (savedSessionUserId) {
@@ -6628,6 +6624,20 @@
       renderUsersList();
     }
 
+    function renderPantallaActualV80() {
+      const vis = document.querySelector('.tab-view:not(.hidden)');
+      const tab = vis ? String(vis.id || '').replace(/^view-/, '') : 'dashboard';
+      const mapa = {
+        dashboard: () => renderDashboardView(), calendar: () => renderCalendarView(), manual: () => renderManualView(),
+        analytics: () => renderAnalyticsView(), commissions: () => renderCommissionsView(),
+        indicadores: () => renderIndicadoresComercialesView(), productos: () => renderProductosInteligenciaView(),
+        clientes: () => renderClientesInteligenciaView(), importables: () => renderImportablesView(),
+        manuales: () => renderDatosManualesView(), reglas: () => renderReglasView(), comparar: () => renderCompararView(),
+        overtime: () => renderOvertimeView(), team: () => renderUsersList()
+      };
+      if (mapa[tab]) mapa[tab]();
+    }
+
     // --- RELOJ EN VIVO ---
     function startClockLoop() {
       setInterval(() => {
@@ -6657,7 +6667,12 @@
               const cardTimer = document.getElementById(`timer-${task.id}`);
               if (cardTimer) cardTimer.textContent = formatted;
               // v57: antes subía todo a la nube cada segundo y agotaba la cuota diaria de Firebase
-              guardarLocalSeguro();
+              // v80: la copia local también cada 30 s (guardar todo cada segundo trababa el celular;
+              // el tiempo no se pierde porque se calcula desde lastTickAt al volver a abrir)
+              if (!window.__lastTickLocalSave || Date.now() - window.__lastTickLocalSave >= 30000) {
+                window.__lastTickLocalSave = Date.now();
+                guardarLocalSeguro();
+              }
               if (!window.__lastTickCloudSave || Date.now() - window.__lastTickCloudSave >= 60000) {
                 window.__lastTickCloudSave = Date.now();
                 saveState();
@@ -22941,7 +22956,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v79';
+    const DHOGAR_VERSION = 'v80';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
