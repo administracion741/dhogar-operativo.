@@ -393,7 +393,7 @@
           </button>
 
           <!-- Indicador Nube Conectada en Vivo -->
-          <div id="cloudBadgeTop" onclick="if (window.__ultimoErrorNube) alert('⚠️ Error de la nube\n\n' + window.__ultimoErrorNube); else alert('✅ La nube está sincronizando bien.');" style="cursor:pointer" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+          <div id="cloudBadgeTop" onclick="const _id = '\n\nIdentificación Firebase: ' + (window.__estadoAuthNube ? window.__estadoAuthNube() : '—'); if (window.__ultimoErrorNube) alert('⚠️ Error de la nube\n\n' + window.__ultimoErrorNube + _id); else alert('✅ La nube está sincronizando bien.' + _id);" style="cursor:pointer" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
             <span id="cloudDotTop" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span id="cloudLabelTop" class="hidden md:inline">Nube conectada • En vivo</span>
           </div>
@@ -3211,6 +3211,7 @@
       setDoc,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCCXLEudFejjQTtVR-9WfEtpZ7oCdMAPyo",
@@ -3224,6 +3225,23 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    // v81: identificación con Firebase (anónima) antes de leer o escribir la nube. Así la base de datos puede
+    // cerrarse con la regla "request.auth != null". Si el proveedor anónimo aún no está activo en Firebase,
+    // la app sigue igual que antes (compatible con las reglas abiertas).
+    const auth = getAuth(app);
+    let authPromesa = null;
+    function asegurarAuthNube() {
+      if (auth.currentUser) return Promise.resolve(auth.currentUser);
+      if (!authPromesa) {
+        authPromesa = Promise.race([
+          signInAnonymously(auth).then(c => c.user),
+          new Promise(res => setTimeout(() => res(null), 8000))
+        ]).catch(e => { console.warn('[v81] Firebase Auth no disponible todavía:', e?.code || e); window.__authNubeError = e?.code || String(e); return null; })
+          .finally(() => { if (!auth.currentUser) authPromesa = null; });
+      }
+      return authPromesa;
+    }
+    window.__estadoAuthNube = () => (auth.currentUser ? 'identificado' : ('sin identificar' + (window.__authNubeError ? ' (' + window.__authNubeError + ')' : '')));
     const STATE_DOC_REF = doc(db, "eclioperativo_unified", "main_state");
     const INVOICES_DOC_REF = doc(db, "eclioperativo_unified", "invoices_state");
     const PACHIBA_DOC_REF = doc(db, "eclioperativo_unified", "pachiba_state");
@@ -3558,6 +3576,7 @@
       clearTimeout(cloudInitRetryTimer);
       let errorEscrituraInicial = null;
       try {
+        await asegurarAuthNube();
         const snapMain = await getDoc(STATE_DOC_REF);
         const remoteTs = snapMain.exists() ? (Number(snapMain.data()._localMutationTs) || 0) : 0;
         let localTs = 0;
@@ -22956,7 +22975,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v80';
+    const DHOGAR_VERSION = 'v81';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
