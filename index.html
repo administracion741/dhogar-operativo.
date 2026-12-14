@@ -3921,6 +3921,11 @@
           state.tasks.forEach(t => { if (t.userId === u.id) t.userId = primary.id; });
           state.todos.forEach(td => { if (td.userId === u.id) td.userId = primary.id; });
           state.overtimeRecords.forEach(ot => { if (ot.userId === u.id) ot.userId = primary.id; });
+          if (!u.isPayrollOnly && u.username && String(primary.id || '').startsWith('user_vendor_') && !String(u.id || '').startsWith('user_vendor_')) {
+            // v78: el vendedor automático no pisa el usuario y la clave creados a mano
+            primary.username = u.username;
+            primary.password = u.password;
+          }
           if (primary.isPayrollOnly && !u.isPayrollOnly) {
             primary.isPayrollOnly = false;
             primary.username = u.username;
@@ -5608,6 +5613,27 @@
 
       if (state.users.some(u => u.username && u.username.toLowerCase() === username)) {
         alert('Ese nombre de usuario ya existe. Elige otro.');
+        return;
+      }
+
+      // v78: si ya existe una persona con el MISMO NOMBRE (por ejemplo, el vendedor creado automáticamente desde
+      // Comisiones), se le asignan este usuario y esta clave. Antes se creaba un duplicado que luego se fusionaba
+      // en el registro viejo y se perdían el usuario y la clave nuevos (por eso no podía entrar).
+      const normNom = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+      const existente = state.users.find(u => normNom(u.name) === normNom(name));
+      if (existente) {
+        existente.username = username;
+        existente.password = hashClave(password);
+        existente.isPayrollOnly = false;
+        existente.cargo = cargo || existente.cargo;
+        existente.role = role;
+        existente.permissions = permissions;
+        existente.linkedVendor = linkedVendor || existente.linkedVendor || '';
+        ['newUserName', 'newUserLogin', 'newUserPass', 'newUserCargo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '';});
+        saveState(true);
+        populateUserSelectors();
+        renderUsersList();
+        alert(`✅ ${existente.name} ya estaba registrado. Se le asignó el usuario "${username}" y la clave que escribiste. Ya puede entrar con esos datos.`);
         return;
       }
 
@@ -22933,7 +22959,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v77';
+    const DHOGAR_VERSION = 'v78';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
