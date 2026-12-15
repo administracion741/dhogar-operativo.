@@ -3531,7 +3531,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v89';
+      mainPayload._appVersion = 'v90';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -5124,6 +5124,16 @@
       return buckets;
     }
 
+    // v90: el vendedor (vista privada) ve sus valores de comisión, pero no las condiciones
+    // (porcentaje, días de plazo, ajustes) que se configuran por vendedor.
+    function ocultarCondicionesComisionV90() {
+      try { return !!getRestrictedVendorName(); } catch (e) { return false; }
+    }
+    function motivoComisionVisibleV90(motivo) {
+      const txt = String(motivo || '');
+      return ocultarCondicionesComisionV90() ? txt.replace(/\s*\([^)]*\)/g, '').trim() : txt;
+    }
+
     function renderCommissionsView() {
       if (!currentUser || !(hasPerm('commissions_view') || hasPerm('commissions_edit') || hasPerm('commissions_own_only'))) return;
       if (!state.commissionAdjustments) state.commissionAdjustments = [];
@@ -5328,7 +5338,7 @@
               <div>
                 <div class="flex items-start justify-between gap-2">
                   <span class="font-bold text-slate-900 text-sm">${vName}</span>
-                  <span class="text-[10px] font-bold bg-violet-100 text-violet-800 px-2 py-0.5 rounded shrink-0">${rule.rate}% • Pierde >${rule.maxDays}d</span>
+                  ${ocultarCondicionesComisionV90() ? '' : `<span class="text-[10px] font-bold bg-violet-100 text-violet-800 px-2 py-0.5 rounded shrink-0">${rule.rate}% • Pierde >${rule.maxDays}d</span>`}
                 </div>
 
                 <div class="mt-2 grid grid-cols-2 gap-2 bg-white p-2.5 rounded-lg border border-slate-200/80 text-xs">
@@ -5409,7 +5419,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="font-bold text-indigo-950 text-sm">
                   <i class="fa-solid fa-user-check text-indigo-600 mr-1.5"></i>Ficha Detallada: ${activeVendorFilter}
-                  <span class="ml-2 text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">${rule.rate}% • Plazo ≤ ${rule.maxDays} días • Ajuste: ${rule.includeAdjustments ? 'Sí' : 'No'}</span>
+                  ${ocultarCondicionesComisionV90() ? '' : `<span class="ml-2 text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">${rule.rate}% • Plazo ≤ ${rule.maxDays} días • Ajuste: ${rule.includeAdjustments ? 'Sí' : 'No'}</span>`}
                 </div>
                 <button data-solo-gestion onclick="document.getElementById('commFilterVendor').value='ALL'; renderCommissionsView();" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline">
                   Ver todos los vendedores
@@ -5490,8 +5500,8 @@
                   <td class="p-2 text-right font-mono font-semibold text-slate-800">${formatCOP(inv.valor)}</td>
                   <td class="p-2 text-right font-mono">
                     ${inv.eligible
-                      ? `<div class="font-bold text-violet-700">${formatCOP(inv.commissionValue)}</div><div class="text-[10px] text-slate-500">${inv.appliedRate}% (${inv.evalReason})</div>`
-                      : `<div class="font-bold text-rose-600">$ 0</div><div class="text-[10px] text-rose-500">${inv.evalReason}</div>`
+                      ? `<div class="font-bold text-violet-700">${formatCOP(inv.commissionValue)}</div>${ocultarCondicionesComisionV90() ? '' : `<div class="text-[10px] text-slate-500">${inv.appliedRate}% (${inv.evalReason})</div>`}`
+                      : `<div class="font-bold text-rose-600">$ 0</div><div class="text-[10px] text-rose-500">${motivoComisionVisibleV90(inv.evalReason)}</div>`
                     }
                   </td>
                 </tr>
@@ -5511,7 +5521,7 @@
       } else {
         paidContainer.innerHTML = visiblePayments.slice().reverse().map(p => {
           const rem = Number(p.remainingAfterPay) || 0;
-          const ruleText = p.frozenRule ? ` • Regla congelada: ${p.frozenRule.rate}% / ≤${p.frozenRule.maxDays}d` : '';
+          const ruleText = (p.frozenRule && !ocultarCondicionesComisionV90()) ? ` • Regla congelada: ${p.frozenRule.rate}% / ≤${p.frozenRule.maxDays}d` : '';
           const statusTag = rem > 0
             ? `<span class="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded text-[10px]">ABONO EL ${p.paidDate} • SALDO PENDIENTE: ${formatCOP(rem)}</span>`
             : `<span class="bg-violet-100 text-violet-800 font-bold px-2 py-0.5 rounded text-[10px]"><i class="fa-solid fa-lock mr-1"></i>PAGADO TOTAL EL ${p.paidDate}</span>`;
@@ -5626,7 +5636,7 @@
 
         const sheetAoA = [
           ['DHOGAR — LIQUIDACIÓN INDIVIDUAL DE COMISIONES POR RECAUDO'],
-          ['Vendedor:', vName, '', 'Comisión Aplicada:', `${rule.rate}%`, 'Plazo Máximo:', `${rule.maxDays} días`],
+          ocultarCondicionesComisionV90() ? ['Vendedor:', vName] : ['Vendedor:', vName, '', 'Comisión Aplicada:', `${rule.rate}%`, 'Plazo Máximo:', `${rule.maxDays} días`],
           ['Fecha de Generación:', getLocalDateStr(0), '', 'Estado Corte:', statusType === 'paid' ? 'PAGADO / CONGELADO' : 'LIQUIDACIÓN ACTUAL'],
           [],
           ['RESUMEN POR EDADES DE CARTERA Y LIQUIDACIÓN'],
@@ -5645,7 +5655,7 @@
         ];
 
         vInvs.forEach(inv => {
-          const estadoLabel = inv.eligible ? 'IMPORTADA' : inv.evalReason.toUpperCase();
+          const estadoLabel = inv.eligible ? 'IMPORTADA' : motivoComisionVisibleV90(inv.evalReason).toUpperCase();
           sheetAoA.push([
             inv.fechaPago || '',
             inv.cliente || '',
@@ -21798,9 +21808,30 @@ function _pachibaFormatoCOP(n) {
         else tramosInv[v].b90 += val;
       });
 
-      const crearTarjetaPodio = (titulo, icono, colorHeader, listaOrdenada, fmtFn, subFn) => {
-        const top3 = listaOrdenada.filter(x => x.val > 0).slice(0, 3);
+      // v90: un vendedor ve el puesto de sus compañeros, pero solo los valores propios
+      const propioPodio = (typeof getRestrictedVendorName === 'function') ? getRestrictedVendorName() : null;
+      const crearTarjetaPodio = (titulo, icono, colorHeader, listaOrdenada, fmtFn, subFnOrig) => {
+        const conValor = listaOrdenada.filter(x => x.val > 0);
+        const top3 = conValor.slice(0, 3);
         const medallas = ['🥇', '🥈', '🥉'];
+        const fmtOrig = fmtFn;
+        fmtFn = (v, item) => (propioPodio && item && normalizeVendorName(item.nombre) !== propioPodio) ? '<span class="text-slate-300">•••</span>' : fmtOrig(v);
+        const subFn = subFnOrig ? (item => (propioPodio && normalizeVendorName(item.nombre) !== propioPodio) ? '' : subFnOrig(item)) : null;
+        let miPuestoHtml = '';
+        if (propioPodio) {
+          const pos = conValor.findIndex(x => normalizeVendorName(x.nombre) === propioPodio);
+          if (pos >= 3) {
+            const yo = conValor[pos];
+            miPuestoHtml = `
+              <div class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-xl bg-violet-50 border border-violet-200 text-xs">
+                <div class="min-w-0">
+                  <span class="font-extrabold text-violet-900 block">Tu puesto: #${pos + 1}</span>
+                  ${subFn && subFn(yo) ? `<span class="text-[10px] text-slate-500 block">${subFn(yo)}</span>` : ''}
+                </div>
+                <span class="font-mono font-black text-violet-900 shrink-0">${fmtOrig(yo.val)}</span>
+              </div>`;
+          }
+        }
         const filasHtml = top3.length === 0
           ? `<p class="text-[11px] text-slate-400 py-3 text-center">Sin registros en este tramo/período</p>`
           : top3.map((item, idx) => `
@@ -21809,12 +21840,12 @@ function _pachibaFormatoCOP(n) {
                   <span class="text-sm shrink-0">${medallas[idx]}</span>
                   <div class="min-w-0">
                     <span class="font-extrabold text-slate-900 truncate block">${item.nombre}</span>
-                    ${subFn ? `<span class="text-[10px] text-slate-500 block">${subFn(item)}</span>` : ''}
+                    ${subFn && subFn(item) ? `<span class="text-[10px] text-slate-500 block">${subFn(item)}</span>` : ''}
                   </div>
                 </div>
-                <span class="font-mono font-black ${idx === 0 ? 'text-indigo-950' : 'text-slate-700'} shrink-0">${fmtFn(item.val)}</span>
+                <span class="font-mono font-black ${idx === 0 ? 'text-indigo-950' : 'text-slate-700'} shrink-0">${fmtFn(item.val, item)}</span>
               </div>
-            `).join('');
+            `).join('') + miPuestoHtml;
 
         return `
           <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs flex flex-col justify-between">
@@ -23301,7 +23332,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v89';
+    const DHOGAR_VERSION = 'v90';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
