@@ -34,6 +34,83 @@
     }
   </style>
 <style id="dhogar-v88">body.dh-solo-propio [data-solo-gestion]{display:none !important;}</style>
+  <style id="dhogar-visitas-v91">
+    #view-visitas { max-width: 1100px; }
+    .vz-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.6rem; margin-bottom:1rem; }
+    .vz-tabs { display:flex; flex-wrap:wrap; gap:.4rem; }
+    .vz-tab { border:1px solid #cbd5e1; background:#fff; color:#334155; font-weight:700; font-size:.8rem; padding:.55rem .9rem; border-radius:999px; }
+    .vz-tab-on { background:#0b74b5; border-color:#0b74b5; color:#fff; box-shadow:0 4px 12px rgba(11,116,181,.25); }
+    .vz-pill { font-size:.72rem; font-weight:700; padding:.35rem .7rem; border-radius:999px; border:1px solid #e2e8f0; background:#f8fafc; color:#475569; }
+    .vz-pill-ok { background:#ecfdf5; border-color:#a7f3d0; color:#065f46; }
+    .vz-pill-amber { background:#fffbeb; border-color:#fcd34d; color:#92400e; }
+    .vz-pill-rose { background:#fff1f2; border-color:#fda4af; color:#9f1239; }
+    .vz-form { max-width:560px; margin:0 auto; }
+    .vz-hero { display:flex; align-items:center; gap:.9rem; padding:1rem 1.1rem; border-radius:1.1rem; color:#fff; background:linear-gradient(120deg,#0b74b5,#0f766e); box-shadow:0 8px 20px rgba(15,118,110,.25); margin-bottom:.9rem; }
+    .vz-hero-ic { width:46px; height:46px; border-radius:.8rem; background:#fff; color:#0b74b5; display:flex; align-items:center; justify-content:center; font-size:1.3rem; }
+    .vz-hero-t { font-size:1.2rem; font-weight:800; }
+    .vz-hero-s { font-size:.78rem; opacity:.9; }
+    .vz-card { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1rem 1.1rem; margin-bottom:.9rem; box-shadow:0 1px 3px rgba(15,23,42,.05); }
+    .vz-card-t { font-size:.85rem; font-weight:800; text-transform:uppercase; letter-spacing:.03em; color:#1e293b; margin-bottom:.6rem; }
+    .vz-card-t i { color:#0b74b5; margin-right:.3rem; }
+    .vz-lab { display:block; font-size:.78rem; font-weight:600; color:#334155; margin:.6rem 0 .25rem; }
+    .vz-lab-row { display:flex; justify-content:space-between; align-items:flex-end; }
+    .vz-in { width:100%; border:1px solid #cbd5e1; border-radius:.7rem; padding:.65rem .8rem; font-size:.95rem; background:#fff; color:#0f172a; }
+    .vz-in:focus { outline:2px solid #7cc0ea; border-color:#0b74b5; }
+    .vz-up { text-transform:uppercase; }
+    .vz-in-off { background:#f1f5f9; color:#64748b; font-size:.85rem; display:flex; align-items:center; gap:.4rem; }
+    .vz-row2 { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+    .vz-btn-soft { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; width:100%; border:1px solid #bae0f7; background:#eaf6fd; color:#0b5f93; font-weight:700; font-size:.85rem; border-radius:.7rem; padding:.65rem .8rem; white-space:nowrap; }
+    .vz-btn-sm { width:auto; padding:.4rem .7rem; font-size:.75rem; }
+    .vz-btn-main { width:100%; border:0; border-radius:1rem; padding:1rem; font-size:1.05rem; font-weight:800; color:#fff; background:#0b74b5; box-shadow:0 8px 18px rgba(11,116,181,.3); }
+    .vz-btn-main:active { transform:scale(.99); }
+    .vz-btn-ghost { width:100%; margin-top:.5rem; border:1px solid #cbd5e1; background:#fff; border-radius:1rem; padding:.7rem; font-weight:700; color:#475569; }
+    .vz-link { color:#0b74b5; font-weight:700; font-size:.78rem; background:none; border:0; }
+    .vz-link-rose { color:#be123c; }
+    .vz-radio { display:flex; align-items:center; gap:.6rem; border:1px solid #e2e8f0; border-radius:.8rem; padding:.75rem .9rem; margin-bottom:.5rem; font-weight:700; color:#1e293b; cursor:pointer; }
+    .vz-radio input { width:1.1rem; height:1.1rem; }
+    .vz-dot { width:.8rem; height:.8rem; border-radius:999px; display:inline-block; }
+    .vz-mini { font-size:.74rem; color:#64748b; margin:.3rem 0; }
+    .vz-mini a { color:#0b74b5; font-weight:600; }
+    .vz-aviso { margin-top:.4rem; font-size:.75rem; background:#fffbeb; border:1px solid #fcd34d; color:#78350f; border-radius:.6rem; padding:.45rem .6rem; }
+    .vz-mini-cards { display:grid; grid-template-columns:1fr 2fr; gap:.6rem; margin-bottom:.9rem; }
+    .vz-mini-cards div { background:#fff; border:1px solid #e2e8f0; border-radius:.9rem; padding:.6rem .8rem; }
+    .vz-mini-cards b { display:block; font-size:1.3rem; color:#0b74b5; }
+    .vz-mini-cards span { font-size:.72rem; color:#64748b; }
+    .vz-filtros { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:.5rem; }
+    .vz-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:.6rem; margin-bottom:.6rem; }
+    .vz-kpi { background:#fff; border:1px solid #e2e8f0; border-radius:.9rem; padding:.7rem .9rem; }
+    .vz-kpi-n { font-size:.72rem; font-weight:800; color:#475569; text-transform:uppercase; }
+    .vz-kpi-v { font-size:1.4rem; font-weight:800; color:#0f172a; }
+    .vz-kpi-v small { font-size:.75rem; color:#64748b; font-weight:600; }
+    .vz-kpi-d { font-size:.72rem; color:#475569; margin-top:.2rem; }
+    .vz-bar { height:6px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-top:.3rem; }
+    .vz-bar span { display:block; height:100%; background:linear-gradient(90deg,#0b74b5,#22b573); }
+    .vz-lista { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:.6rem; }
+    .vz-item { background:#fff; border:1px solid #e2e8f0; border-radius:.9rem; padding:.75rem .9rem; }
+    .vz-item-h { display:flex; justify-content:space-between; gap:.5rem; align-items:flex-start; }
+    .vz-item-t { font-weight:800; color:#0f172a; font-size:.92rem; }
+    .vz-item-b { font-size:.78rem; color:#334155; margin-top:.25rem; word-break:break-word; }
+    .vz-item-b a { color:#0b74b5; font-weight:600; }
+    .vz-item-f { display:flex; justify-content:space-between; align-items:center; gap:.4rem; margin-top:.45rem; flex-wrap:wrap; }
+    .vz-estado { font-size:.68rem; font-weight:800; padding:.2rem .5rem; border-radius:999px; white-space:nowrap; color:#0f172a; background:color-mix(in srgb, var(--c) 18%, #fff); border:1px solid var(--c); }
+    .vz-tag { display:inline-block; font-size:.68rem; font-weight:700; padding:.15rem .45rem; border-radius:.4rem; background:#f1f5f9; color:#475569; margin:.1rem .15rem .1rem 0; }
+    .vz-tag-ok { background:#dcfce7; color:#166534; }
+    .vz-tag-rose { background:#ffe4e6; color:#9f1239; }
+    .vz-tag-amber { background:#fef3c7; color:#92400e; }
+    .vz-vacio { text-align:center; color:#64748b; font-size:.85rem; }
+    .vz-ll { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; margin-top:.45rem; }
+    .vz-ll-l { font-size:.72rem; font-weight:700; color:#475569; min-width:6.5rem; }
+    .vz-chip { border:1px solid #cbd5e1; background:#fff; border-radius:999px; padding:.3rem .65rem; font-size:.74rem; font-weight:700; color:#334155; }
+    .vz-chip-ok { background:#16a34a; border-color:#16a34a; color:#fff; }
+    .vz-chip-rose { background:#e11d48; border-color:#e11d48; color:#fff; }
+    .vz-scroll { overflow-x:auto; }
+    .vz-tabla { width:100%; border-collapse:collapse; font-size:.78rem; }
+    .vz-tabla th { background:#f1f5f9; color:#334155; padding:.45rem .5rem; text-align:center; font-weight:800; white-space:nowrap; }
+    .vz-tabla td { border-bottom:1px solid #f1f5f9; padding:.45rem .5rem; text-align:center; white-space:nowrap; }
+    .vz-tabla td:first-child, .vz-tabla th:first-child { text-align:left; }
+    .vz-gris { color:#cbd5e1; }
+    @media (max-width:640px) { .vz-lista { grid-template-columns:1fr; } .vz-in { font-size:16px; } }
+  </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -220,6 +297,14 @@
           <span class="bg-teal-500/25 text-teal-200 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">70/30</span>
         </button>
 
+        <button onclick="switchTab('visitas')" id="tab-visitas" class="hidden tab-btn w-full flex items-center justify-between gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold text-blue-100 hover:bg-white/10 hover:text-white transition text-left">
+          <span class="flex items-center gap-3 truncate">
+            <i class="fa-solid fa-route w-4 text-center text-amber-400 tab-icon"></i>
+            <span class="truncate">Visitas y Llamadas</span>
+          </span>
+          <span class="bg-sky-500/25 text-sky-200 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Nuevo</span>
+        </button>
+
         <button onclick="switchTab('productos')" id="tab-productos" class="hidden tab-btn w-full flex items-center justify-between gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold text-blue-100 hover:bg-white/10 hover:text-white transition text-left">
           <span class="flex items-center gap-3 truncate">
             <i class="fa-solid fa-boxes-stacked w-4 text-center text-amber-400 tab-icon"></i>
@@ -258,7 +343,7 @@
           const GRUPOS = [
             { id: 'agenda', titulo: 'Agenda', icono: 'fa-calendar-check', tabs: ['agenda', 'calendar', 'manual', 'analytics', 'overtime'] },
             { id: 'indicadores', titulo: 'Indicadores y Comisiones', icono: 'fa-chart-line', tabs: ['indicadores', 'manuales', 'reglas', 'comparar', 'commissions'] },
-            { id: 'inteligencia', titulo: 'Clientes y Productos', icono: 'fa-lightbulb', tabs: ['productos', 'clientes'] },
+            { id: 'inteligencia', titulo: 'Clientes y Productos', icono: 'fa-lightbulb', tabs: ['visitas', 'productos', 'clientes'] },
             { id: 'datos', titulo: 'Datos', icono: 'fa-database', tabs: ['importables'] },
             { id: 'admin', titulo: 'Administración', icono: 'fa-user-shield', tabs: ['team'] }
           ];
@@ -2761,6 +2846,10 @@
                     <input type="checkbox" class="new-perm-cb rounded text-teal-600" data-perm="indicadores_edit" />
                     <span><strong>Actualizar datos</strong> del tablero de indicadores</span>
                   </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" class="new-perm-cb rounded text-sky-600" data-perm="visitas_gestion" />
+                    <span>Ver <strong>todas las visitas</strong> y marcar llamadas</span>
+                  </label>
                 </div>
 
                 <div class="space-y-1.5 pt-1.5 border-t border-slate-200">
@@ -2825,6 +2914,8 @@
         </div>
       </section>
 
+      <!-- v91: Visitas, clientes nuevos y llamadas -->
+      <section id="view-visitas" class="tab-view hidden space-y-4"><div id="visRoot"></div></section>
       </main>
     </div>
   </div>
@@ -2920,6 +3011,10 @@
               <label class="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" class="eu-perm-cb rounded text-teal-600" data-perm="indicadores_edit" />
                 <span><strong>Actualizar datos</strong> del tablero de indicadores</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="eu-perm-cb rounded text-sky-600" data-perm="visitas_gestion" />
+                <span>Ver <strong>todas las visitas</strong> y marcar llamadas</span>
               </label>
             </div>
 
@@ -3210,7 +3305,11 @@
       doc,
       getDoc,
       setDoc,
-      onSnapshot
+      onSnapshot,
+      collection,
+      query,
+      where,
+      deleteField
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -3531,7 +3630,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v89';
+      mainPayload._appVersion = 'v91';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -3673,6 +3772,29 @@
         return faltaSubir;
       } catch (e) { console.warn('[v83] sembrarHashesDesdeNube', e); return false; }
     }
+
+    // v91: registro de visitas en documentos propios por mes (visitas_AAAA-MM); cada visita se escribe sola (merge)
+    window.__visitasNube = {
+      escuchar(cb, onErr) {
+        asegurarAuthNube().then(() => {
+          onSnapshot(query(collection(db, "eclioperativo_unified"), where("_tipo", "==", "visitas_mes")), snap => {
+            const arr = [];
+            snap.forEach(d => arr.push(d.data()));
+            cb(arr);
+          }, onErr);
+        }).catch(onErr);
+      },
+      async guardar(ym, lista) {
+        await asegurarAuthNube();
+        const v = {};
+        lista.forEach(x => { v[x.id] = JSON.parse(JSON.stringify(x)); });
+        await setDoc(doc(db, "eclioperativo_unified", "visitas_" + ym), { _tipo: "visitas_mes", ym, v, _updatedAt: new Date().toISOString() }, { merge: true });
+      },
+      async borrar(ym, id) {
+        await asegurarAuthNube();
+        await setDoc(doc(db, "eclioperativo_unified", "visitas_" + ym), { v: { [id]: deleteField() }, _updatedAt: new Date().toISOString() }, { merge: true });
+      }
+    };
 
     window.__initCloudSync = async function() {
       clearTimeout(cloudInitRetryTimer);
@@ -4499,6 +4621,9 @@
       if (tabProdEl) tabProdEl.classList.toggle('hidden', !(canSeeIndicadores || canSeeCommissions));
       const tabCliEl = document.getElementById('tab-clientes');
       if (tabCliEl) tabCliEl.classList.toggle('hidden', !(canSeeIndicadores || canSeeCommissions));
+      const tabVisEl = document.getElementById('tab-visitas');
+      if (tabVisEl) tabVisEl.classList.toggle('hidden', !(typeof puedeUsarVisitas === 'function' && puedeUsarVisitas(user)));
+      if (typeof VIS !== 'undefined') { VIS.tab = 'nueva'; VIS.editId = null; VIS.vend = ''; }
       document.getElementById('btnClearAll').classList.toggle('hidden', !isAdmin);
 
       document.getElementById('tab-calendar').classList.toggle('hidden', !hasPerm('calendar', user));
@@ -5124,6 +5249,16 @@
       return buckets;
     }
 
+    // v90: el vendedor (vista privada) ve sus valores de comisión, pero no las condiciones
+    // (porcentaje, días de plazo, ajustes) que se configuran por vendedor.
+    function ocultarCondicionesComisionV90() {
+      try { return !!getRestrictedVendorName(); } catch (e) { return false; }
+    }
+    function motivoComisionVisibleV90(motivo) {
+      const txt = String(motivo || '');
+      return ocultarCondicionesComisionV90() ? txt.replace(/\s*\([^)]*\)/g, '').trim() : txt;
+    }
+
     function renderCommissionsView() {
       if (!currentUser || !(hasPerm('commissions_view') || hasPerm('commissions_edit') || hasPerm('commissions_own_only'))) return;
       if (!state.commissionAdjustments) state.commissionAdjustments = [];
@@ -5328,7 +5463,7 @@
               <div>
                 <div class="flex items-start justify-between gap-2">
                   <span class="font-bold text-slate-900 text-sm">${vName}</span>
-                  <span class="text-[10px] font-bold bg-violet-100 text-violet-800 px-2 py-0.5 rounded shrink-0">${rule.rate}% • Pierde >${rule.maxDays}d</span>
+                  ${ocultarCondicionesComisionV90() ? '' : `<span class="text-[10px] font-bold bg-violet-100 text-violet-800 px-2 py-0.5 rounded shrink-0">${rule.rate}% • Pierde >${rule.maxDays}d</span>`}
                 </div>
 
                 <div class="mt-2 grid grid-cols-2 gap-2 bg-white p-2.5 rounded-lg border border-slate-200/80 text-xs">
@@ -5409,7 +5544,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="font-bold text-indigo-950 text-sm">
                   <i class="fa-solid fa-user-check text-indigo-600 mr-1.5"></i>Ficha Detallada: ${activeVendorFilter}
-                  <span class="ml-2 text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">${rule.rate}% • Plazo ≤ ${rule.maxDays} días • Ajuste: ${rule.includeAdjustments ? 'Sí' : 'No'}</span>
+                  ${ocultarCondicionesComisionV90() ? '' : `<span class="ml-2 text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">${rule.rate}% • Plazo ≤ ${rule.maxDays} días • Ajuste: ${rule.includeAdjustments ? 'Sí' : 'No'}</span>`}
                 </div>
                 <button data-solo-gestion onclick="document.getElementById('commFilterVendor').value='ALL'; renderCommissionsView();" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline">
                   Ver todos los vendedores
@@ -5490,8 +5625,8 @@
                   <td class="p-2 text-right font-mono font-semibold text-slate-800">${formatCOP(inv.valor)}</td>
                   <td class="p-2 text-right font-mono">
                     ${inv.eligible
-                      ? `<div class="font-bold text-violet-700">${formatCOP(inv.commissionValue)}</div><div class="text-[10px] text-slate-500">${inv.appliedRate}% (${inv.evalReason})</div>`
-                      : `<div class="font-bold text-rose-600">$ 0</div><div class="text-[10px] text-rose-500">${inv.evalReason}</div>`
+                      ? `<div class="font-bold text-violet-700">${formatCOP(inv.commissionValue)}</div>${ocultarCondicionesComisionV90() ? '' : `<div class="text-[10px] text-slate-500">${inv.appliedRate}% (${inv.evalReason})</div>`}`
+                      : `<div class="font-bold text-rose-600">$ 0</div><div class="text-[10px] text-rose-500">${motivoComisionVisibleV90(inv.evalReason)}</div>`
                     }
                   </td>
                 </tr>
@@ -5511,7 +5646,7 @@
       } else {
         paidContainer.innerHTML = visiblePayments.slice().reverse().map(p => {
           const rem = Number(p.remainingAfterPay) || 0;
-          const ruleText = p.frozenRule ? ` • Regla congelada: ${p.frozenRule.rate}% / ≤${p.frozenRule.maxDays}d` : '';
+          const ruleText = (p.frozenRule && !ocultarCondicionesComisionV90()) ? ` • Regla congelada: ${p.frozenRule.rate}% / ≤${p.frozenRule.maxDays}d` : '';
           const statusTag = rem > 0
             ? `<span class="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded text-[10px]">ABONO EL ${p.paidDate} • SALDO PENDIENTE: ${formatCOP(rem)}</span>`
             : `<span class="bg-violet-100 text-violet-800 font-bold px-2 py-0.5 rounded text-[10px]"><i class="fa-solid fa-lock mr-1"></i>PAGADO TOTAL EL ${p.paidDate}</span>`;
@@ -5626,7 +5761,7 @@
 
         const sheetAoA = [
           ['DHOGAR — LIQUIDACIÓN INDIVIDUAL DE COMISIONES POR RECAUDO'],
-          ['Vendedor:', vName, '', 'Comisión Aplicada:', `${rule.rate}%`, 'Plazo Máximo:', `${rule.maxDays} días`],
+          ocultarCondicionesComisionV90() ? ['Vendedor:', vName] : ['Vendedor:', vName, '', 'Comisión Aplicada:', `${rule.rate}%`, 'Plazo Máximo:', `${rule.maxDays} días`],
           ['Fecha de Generación:', getLocalDateStr(0), '', 'Estado Corte:', statusType === 'paid' ? 'PAGADO / CONGELADO' : 'LIQUIDACIÓN ACTUAL'],
           [],
           ['RESUMEN POR EDADES DE CARTERA Y LIQUIDACIÓN'],
@@ -5645,7 +5780,7 @@
         ];
 
         vInvs.forEach(inv => {
-          const estadoLabel = inv.eligible ? 'IMPORTADA' : inv.evalReason.toUpperCase();
+          const estadoLabel = inv.eligible ? 'IMPORTADA' : motivoComisionVisibleV90(inv.evalReason).toUpperCase();
           sheetAoA.push([
             inv.fechaPago || '',
             inv.cliente || '',
@@ -6943,6 +7078,7 @@
       analytics: ['Análisis de Productividad', 'Indicadores de foco operativo, cumplimiento y bitácora de interrupciones'],
       comparar: ['Comparar con el Programa Anterior', 'Qué dato de la liquidación cambia, mes por mes y asesor por asesor'],
       reglas: ['Reglas y Metas por Mes', 'Tasa de comisión, metas de cada indicador y cómo se llega al resultado final'],
+      visitas: ['Visitas, Clientes Nuevos y Llamadas', 'Registro de visitas de los vendedores, control de llamadas y su paso a Indicadores'],
       manuales: ['Datos Manuales por Mes', 'Transversales, visitas y clientes nuevos que no vienen en los Excel'],
       importables: ['Importables — Carga Única de Datos', 'Sube una sola vez la carpeta del año y alimenta Comisiones, Indicadores, Productos y Clientes'],
       commissions: ['Comisiones por Recaudo', 'Importación mensual de Excel de cartera, reglas por vendedor y liquidación'],
@@ -6965,6 +7101,7 @@
       if (tabName === 'manuales' && !puedeEditarManuales()) return;
       if (tabName === 'reglas' && !puedeEditarReglas()) return;
       if (tabName === 'comparar' && !puedeEditarReglas()) return;
+      if (tabName === 'visitas' && !puedeUsarVisitas()) return;
 
       toggleMobileSidebar(false);
 
@@ -7010,6 +7147,7 @@
       if (tabName === 'manuales') renderDatosManualesView();
       if (tabName === 'reglas') renderReglasView();
       if (tabName === 'comparar') renderCompararView();
+      if (tabName === 'visitas') renderVisitasView();
       actualizarAvisosSinDatos();
       if (tabName === 'overtime') {
         populateUserSelectors();
@@ -21798,9 +21936,30 @@ function _pachibaFormatoCOP(n) {
         else tramosInv[v].b90 += val;
       });
 
-      const crearTarjetaPodio = (titulo, icono, colorHeader, listaOrdenada, fmtFn, subFn) => {
-        const top3 = listaOrdenada.filter(x => x.val > 0).slice(0, 3);
+      // v90: un vendedor ve el puesto de sus compañeros, pero solo los valores propios
+      const propioPodio = (typeof getRestrictedVendorName === 'function') ? getRestrictedVendorName() : null;
+      const crearTarjetaPodio = (titulo, icono, colorHeader, listaOrdenada, fmtFn, subFnOrig) => {
+        const conValor = listaOrdenada.filter(x => x.val > 0);
+        const top3 = conValor.slice(0, 3);
         const medallas = ['🥇', '🥈', '🥉'];
+        const fmtOrig = fmtFn;
+        fmtFn = (v, item) => (propioPodio && item && normalizeVendorName(item.nombre) !== propioPodio) ? '<span class="text-slate-300">•••</span>' : fmtOrig(v);
+        const subFn = subFnOrig ? (item => (propioPodio && normalizeVendorName(item.nombre) !== propioPodio) ? '' : subFnOrig(item)) : null;
+        let miPuestoHtml = '';
+        if (propioPodio) {
+          const pos = conValor.findIndex(x => normalizeVendorName(x.nombre) === propioPodio);
+          if (pos >= 3) {
+            const yo = conValor[pos];
+            miPuestoHtml = `
+              <div class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-xl bg-violet-50 border border-violet-200 text-xs">
+                <div class="min-w-0">
+                  <span class="font-extrabold text-violet-900 block">Tu puesto: #${pos + 1}</span>
+                  ${subFn && subFn(yo) ? `<span class="text-[10px] text-slate-500 block">${subFn(yo)}</span>` : ''}
+                </div>
+                <span class="font-mono font-black text-violet-900 shrink-0">${fmtOrig(yo.val)}</span>
+              </div>`;
+          }
+        }
         const filasHtml = top3.length === 0
           ? `<p class="text-[11px] text-slate-400 py-3 text-center">Sin registros en este tramo/período</p>`
           : top3.map((item, idx) => `
@@ -21809,12 +21968,12 @@ function _pachibaFormatoCOP(n) {
                   <span class="text-sm shrink-0">${medallas[idx]}</span>
                   <div class="min-w-0">
                     <span class="font-extrabold text-slate-900 truncate block">${item.nombre}</span>
-                    ${subFn ? `<span class="text-[10px] text-slate-500 block">${subFn(item)}</span>` : ''}
+                    ${subFn && subFn(item) ? `<span class="text-[10px] text-slate-500 block">${subFn(item)}</span>` : ''}
                   </div>
                 </div>
-                <span class="font-mono font-black ${idx === 0 ? 'text-indigo-950' : 'text-slate-700'} shrink-0">${fmtFn(item.val)}</span>
+                <span class="font-mono font-black ${idx === 0 ? 'text-indigo-950' : 'text-slate-700'} shrink-0">${fmtFn(item.val, item)}</span>
               </div>
-            `).join('');
+            `).join('') + miPuestoHtml;
 
         return `
           <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs flex flex-col justify-between">
@@ -22266,9 +22425,11 @@ function _pachibaFormatoCOP(n) {
               });
             }
 
-            const parsedCli = pack.clientesNuevos
+            // v91: las visitas registradas en la app (incluye lo importado del Excel) reemplazan al Excel "Clientes nuevos"
+            const parsedRegV91 = (typeof visParsedRegistro === 'function') ? visParsedRegistro() : null;
+            const parsedCli = parsedRegV91 || (pack.clientesNuevos
               ? await parseClientesNuevosWorkbook(pack.clientesNuevos)
-              : parsedClientesGlobal;
+              : parsedClientesGlobal);
             const cliExtracted = extraerDatosClientesNuevosPachiba(parsedCli, anioDetectado, mes);
             const visitasMes = cliExtracted.visitasPorAsesor;
             const clientesSiMes = cliExtracted.clientesSiPorAsesor;
@@ -23301,7 +23462,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v89';
+    const DHOGAR_VERSION = 'v91';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -23804,6 +23965,9 @@ function _pachibaFormatoCOP(n) {
       if (conMes.some(i => i.tipo === 'recaudos') && !hasPerm('commissions_edit')) {
         avisos.push(['rose', 'Tu usuario no tiene permiso para editar Comisiones: los recaudos no se cargarán en Comisiones.']);
       }
+      if (an.reconocidos.some(i => i.tipo === 'clientesNuevos')) {
+        avisos.push(['sky', '📍 El Excel de Clientes nuevos se agregará al módulo "Visitas y Llamadas" (visitas, llamadas y clientes SI), sin duplicar las que ya estén. Desde ahí alimenta Indicadores.']);
+      }
       if ((an.transversales || []).length > 0) {
         avisos.push(['sky', `📊 ${an.transversales.map(i => importablesEsc(i.file.name)).join(', ')}: resultados del año (visitas, clientes vinculados, llamadas, averías, bodega y despachos). Se cargarán en Datos Manuales mes por mes; los meses congelados no se tocan.`]);
       }
@@ -23865,9 +24029,20 @@ function _pachibaFormatoCOP(n) {
         try { resTrx = await importarExcelResultadosTransversales(it.file, null, it.anio); }
         catch (err) { console.error(err); alert('No pude leer ' + it.file.name + ': ' + err.message); }
       }
-      if (an.reconocidos.length === 0) {
-        ok = !!resTrx;
+      // v91: el Excel "Clientes nuevos" pasa al registro de Visitas de la app (sin duplicar por ID Visita)
+      const cliNuevosV91 = an.reconocidos.filter(i => i.tipo === 'clientesNuevos');
+      let resVisV91 = null;
+      for (const it of cliNuevosV91) {
+        try {
+          resVisV91 = await visImportarExcelClientesNuevos(it.file);
+          triggerReminder('✅ Visitas importadas', `${it.file.name}: ${resVisV91.leidas} visitas leídas, ${resVisV91.nuevas} nuevas en la app, ${resVisV91.completadas} con llamada completada.`);
+        } catch (err) { console.error(err); alert('No pude importar las visitas de ' + it.file.name + ': ' + err.message); }
+      }
+      const soloCliNuevosV91 = cliNuevosV91.length > 0 && cliNuevosV91.length === an.reconocidos.length;
+      if (an.reconocidos.length === 0 || soloCliNuevosV91) {
+        ok = !!resTrx || !!resVisV91;
         if (resTrx) triggerReminder('✅ Resultados del año cargados', resumenImportTransversales(resTrx));
+        if (resVisV91) alert(`✅ Visitas importadas al módulo "Visitas y Llamadas": ${resVisV91.nuevas} nuevas (${resVisV91.leidas} en el Excel), ${resVisV91.marcas} con llamada o "ya es cliente" marcados.\n\nDesde ahora se registran en la app. Para pasar visitas y clientes SI a un mes ya liquidado usa "Resumen e Indicadores" en ese módulo, o vuelve a cargar la carpeta.`);
       } else try {
         const soloVentasSinMes = an.reconocidos.every(i => !i.mes && i.tipo === 'ventas');
         if (soloVentasSinMes) {
@@ -26484,6 +26659,646 @@ function _pachibaFormatoCOP(n) {
         window.__initCloudSync();
       }
     });
+  </script>
+  <!-- v91: REGISTRO DE VISITAS, CLIENTES NUEVOS Y LLAMADAS (reemplaza el formulario externo + Excel "Clientes nuevos") -->
+  <script>
+    // Cada visita se guarda en la nube en documentos por mes: eclioperativo_unified/visitas_AAAA-MM
+    // { _tipo: 'visitas_mes', ym, v: { <id>: visita } }. Cada visita se escribe por separado (merge),
+    // así dos vendedores que registran al mismo tiempo no se pisan. No toca main_state.
+    // Copia local en localStorage 'dhogar_visitas_v91' (+ cambios pendientes por subir si no hay señal).
+    const VIS_LS_KEY = 'dhogar_visitas_v91';
+    const VIS_TIPOS_NEGOCIO = ['Tienda / Minimercado', 'Mayorista / Distribuidor', 'Almacén / Hogar', 'Ferretería', 'Restaurante / Cafetería', 'Hotel', 'Farmacia / Salud', 'Institucional / Empresa', 'Servicios', 'Otro'];
+    const VIS_ESTADOS = [['Cliente potencial', '#f2b01e'], ['Cliente interesado', '#3b6fd8'], ['Ya realizó compra', '#22b573']];
+    const VIS_LLAMADA_OPC = ['OK', 'No contesta', 'Número errado', 'No interesado'];
+    const VIS_MESES = { '01': 'Enero', '02': 'Febrero', '03': 'Marzo', '04': 'Abril', '05': 'Mayo', '06': 'Junio', '07': 'Julio', '08': 'Agosto', '09': 'Septiembre', '10': 'Octubre', '11': 'Noviembre', '12': 'Diciembre' };
+    const VIS = { visitas: {}, pend: {}, cargadoNube: false, escuchando: false, subiendo: false, error: '', tab: 'nueva', editId: null, gps: '', mes: '', vend: '', estado: '', buscar: '', llMes: '', llFiltro: 'pendientes', llVend: '' };
+
+    function visEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function visHoy() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function visHora() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+    function visYM(v) { return String(v?.fecha || v?.creado || '').slice(0, 7) || 'sin-fecha'; }
+    function visMesTxt(ym) { const [a, m] = String(ym).split('-'); return VIS_MESES[m] ? `${VIS_MESES[m]} ${a}` : ym; }
+    function visYMAnterior(ym) { const [a, m] = ym.split('-').map(Number); return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`; }
+    function visNorm(n) { try { return normalizarAsesorPachibaHub(n) || ''; } catch (e) { return String(n || '').trim().toUpperCase(); } }
+
+    function visCargarLocal() {
+      try { const o = JSON.parse(localStorage.getItem(VIS_LS_KEY) || '{}'); VIS.visitas = o.visitas || {}; VIS.pend = o.pend || {}; } catch (e) {}
+    }
+    function visGuardarLocal() {
+      try { localStorage.setItem(VIS_LS_KEY, JSON.stringify({ visitas: VIS.visitas, pend: VIS.pend })); } catch (e) { console.warn('[v91] visitas local', e); }
+    }
+    visCargarLocal();
+
+    // ---------- Permisos ----------
+    function visEsGestor(u = currentUser) {
+      return !!u && (u.role === 'admin' || hasPerm('visitas_gestion', u) || hasPerm('commissions_edit', u) || hasPerm('indicadores_edit', u));
+    }
+    function visVeTodo(u = currentUser) {
+      if (!u) return false;
+      if (visEsGestor(u)) return true;
+      return !getRestrictedVendorName(u) && (hasPerm('commissions_view', u) || hasPerm('indicadores_view', u));
+    }
+    function visMiVendedor(u = currentUser) {
+      if (!u) return '';
+      const r = getRestrictedVendorName(u);
+      if (r) return visNorm(r);
+      if (u.linkedVendor) return visNorm(u.linkedVendor);
+      if (u.role === 'vendor') return visNorm(u.name);
+      const exacto = normalizeVendorName(u.name);
+      return visListaVendedores().includes(exacto) ? exacto : '';
+    }
+    function puedeUsarVisitas(u = currentUser) {
+      if (!u) return false;
+      if (visVeTodo(u)) return true;
+      return !!visMiVendedor(u);
+    }
+    function visListaVendedores() {
+      const set = new Set();
+      try { DHOGAR_ASESORES_DEFAULT_CONFIG.forEach(d => set.add(d.nombre)); } catch (e) {}
+      Object.values(VIS.visitas).forEach(v => { const n = visNorm(v.vendedor); if (n) set.add(n); });
+      (state.users || []).forEach(u => { if (u.role === 'vendor' && (u.linkedVendor || u.name)) { const n = visNorm(u.linkedVendor || u.name); if (n) set.add(n); } });
+      set.delete('BODEGA');
+      return Array.from(set).filter(Boolean).sort();
+    }
+    function visVisibles() {
+      const todas = Object.values(VIS.visitas);
+      if (visVeTodo()) return todas;
+      const yo = visMiVendedor();
+      return todas.filter(v => visNorm(v.vendedor) === yo);
+    }
+
+    // ---------- Nube ----------
+    function visIniciarNube() {
+      if (VIS.escuchando || !window.__visitasNube) return;
+      VIS.escuchando = true;
+      window.__visitasNube.escuchar(docs => visAplicarNube(docs), err => {
+        VIS.escuchando = false;
+        VIS.error = (err && (err.code || err.message)) || String(err);
+        console.warn('[v91] visitas nube', err);
+        visActualizarEstadoNube();
+        setTimeout(visIniciarNube, 15000);
+      });
+    }
+    function visAplicarNube(docs) {
+      const nube = {};
+      docs.forEach(d => Object.entries(d.v || {}).forEach(([id, v]) => {
+        if (!v || !v.id) return;
+        if (!nube[id] || String(v.editado || '') > String(nube[id].editado || '')) nube[id] = v;
+      }));
+      Object.entries(VIS.pend).forEach(([id, p]) => {
+        if (p.op === 'del') delete nube[id];
+        else if (VIS.visitas[id]) nube[id] = VIS.visitas[id];
+      });
+      VIS.visitas = nube;
+      VIS.cargadoNube = true;
+      VIS.error = '';
+      visGuardarLocal();
+      visSubirPendientes();
+      visRefrescarSiVisible();
+    }
+    function visConTiempo(prom, ms = 20000) {
+      return Promise.race([prom, new Promise((_, rej) => setTimeout(() => rej(new Error('sin respuesta de la nube')), ms))]);
+    }
+    async function visSubirPendientes() {
+      if (VIS.subiendo || !window.__visitasNube) return;
+      const ids = Object.keys(VIS.pend);
+      if (!ids.length) { visActualizarEstadoNube(); return; }
+      VIS.subiendo = true;
+      visActualizarEstadoNube();
+      const foto = {};
+      ids.forEach(id => { foto[id] = VIS.pend[id].ts; });
+      try {
+        // Agrupa por mes: una escritura por documento
+        const porMes = {};
+        const borrar = [];
+        ids.forEach(id => {
+          const p = VIS.pend[id];
+          const viejos = [p.ym, p.ymPrev].filter(Boolean);
+          if (p.op === 'del') Array.from(new Set(viejos)).forEach(ym => borrar.push([id, ym]));
+          else if (VIS.visitas[id]) {
+            const ym = visYM(VIS.visitas[id]);
+            (porMes[ym] = porMes[ym] || []).push(VIS.visitas[id]);
+            Array.from(new Set(viejos)).filter(x => x !== ym).forEach(x => borrar.push([id, x]));
+          }
+        });
+        for (const ym of Object.keys(porMes)) await visConTiempo(window.__visitasNube.guardar(ym, porMes[ym]));
+        for (const [id, ym] of borrar) await visConTiempo(window.__visitasNube.borrar(ym, id));
+        // Solo se quitan de pendientes los que no cambiaron mientras se subían
+        ids.forEach(id => { if (VIS.pend[id] && VIS.pend[id].ts === foto[id]) delete VIS.pend[id]; });
+        VIS.error = '';
+      } catch (e) {
+        VIS.error = (e && (e.code || e.message)) || String(e);
+        console.warn('[v91] subir visitas', e);
+      } finally {
+        VIS.subiendo = false;
+        visGuardarLocal();
+        visActualizarEstadoNube();
+        visRefrescarSiVisible();
+      }
+      if (Object.keys(VIS.pend).some(id => !(id in foto))) setTimeout(visSubirPendientes, 500);
+    }
+    setInterval(() => { if (Object.keys(VIS.pend).length) visSubirPendientes(); }, 30000);
+    window.addEventListener('online', () => visSubirPendientes());
+
+    function visMarcar(id, op, ymPrev) {
+      const prev = VIS.pend[id];
+      VIS.pend[id] = { op, ym: ymPrev, ymPrev: (prev && prev.ymPrev) || ymPrev, ts: Date.now() + Math.random() };
+      visGuardarLocal();
+      visSubirPendientes();
+    }
+    function visActualizarEstadoNube() {
+      const el = document.getElementById('visEstadoNube');
+      if (!el) return;
+      const n = Object.keys(VIS.pend).length;
+      let txt, cls;
+      if (n && VIS.subiendo) { txt = `Subiendo ${n}…`; cls = 'vz-pill-amber'; }
+      else if (n) { txt = `${n} sin subir${VIS.error ? ' (' + VIS.error + ')' : ''} · se reintenta solo`; cls = 'vz-pill-rose'; }
+      else if (!VIS.cargadoNube) { txt = VIS.error ? 'Sin conexión con la nube' : 'Conectando…'; cls = VIS.error ? 'vz-pill-rose' : 'vz-pill-amber'; }
+      else { txt = 'Guardado en la nube'; cls = 'vz-pill-ok'; }
+      el.className = 'vz-pill ' + cls;
+      el.textContent = txt;
+    }
+
+    // ---------- Pantalla ----------
+    function visRefrescarSiVisible() {
+      const v = document.getElementById('view-visitas');
+      if (v && !v.classList.contains('hidden')) {
+        // No redibuja el formulario mientras se digita
+        if (VIS.tab === 'nueva') { visActualizarEstadoNube(); visPintarResumenForm(); }
+        else renderVisitasView();
+      }
+    }
+    function visCambiarTab(t) { VIS.tab = t; renderVisitasView(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+    function renderVisitasView() {
+      const root = document.getElementById('visRoot');
+      if (!root || !currentUser) return;
+      visIniciarNube();
+      const gestor = visEsGestor();
+      const tabs = [['nueva', 'fa-plus', VIS.editId ? 'Editar visita' : 'Nueva visita'], ['lista', 'fa-list', 'Visitas']];
+      if (gestor) tabs.push(['llamadas', 'fa-phone', 'Llamadas'], ['resumen', 'fa-chart-simple', 'Resumen e Indicadores']);
+      if (!tabs.some(t => t[0] === VIS.tab)) VIS.tab = 'nueva';
+      let h = `<div class="vz-top"><div class="vz-tabs">` +
+        tabs.map(([k, ic, t]) => `<button type="button" class="vz-tab ${VIS.tab === k ? 'vz-tab-on' : ''}" onclick="visCambiarTab('${k}')"><i class="fa-solid ${ic}"></i> ${t}</button>`).join('') +
+        `</div><span id="visEstadoNube" class="vz-pill"></span></div>`;
+      if (VIS.tab === 'nueva') h += visHtmlForm();
+      else if (VIS.tab === 'lista') h += visHtmlLista();
+      else if (VIS.tab === 'llamadas') h += visHtmlLlamadas();
+      else if (VIS.tab === 'resumen') h += visHtmlResumen();
+      root.innerHTML = h;
+      visActualizarEstadoNube();
+      if (VIS.tab === 'nueva') visPintarResumenForm();
+    }
+
+    // ---------- Formulario ----------
+    function visHtmlForm() {
+      const ed = VIS.editId ? VIS.visitas[VIS.editId] : null;
+      const v = ed || {};
+      const yo = visMiVendedor();
+      const fijo = !visVeTodo() || (!!yo && !ed && currentUser.role !== 'admin' && !visEsGestor());
+      const vendSel = v.vendedor || yo || '';
+      const opcVend = visListaVendedores().map(n => `<option value="${visEsc(n)}" ${n === vendSel ? 'selected' : ''}>${visEsc(n)}</option>`).join('');
+      VIS.gps = v.gps || '';
+      const estado = v.estado || 'Cliente potencial';
+      return `<div class="vz-form">
+        <div class="vz-hero"><div class="vz-hero-ic"><i class="fa-solid fa-store"></i></div><div><div class="vz-hero-t">${ed ? 'Editar visita' : 'Registro de Visita'}</div><div class="vz-hero-s">${ed ? visEsc(v.negocio) + ' · ' + visEsc(v.fecha) : 'Cliente nuevo'}</div></div></div>
+        <div id="visResumenForm"></div>
+        <div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-clock"></i> 1. Información de visita</div>
+          <label class="vz-lab">Vendedor</label>
+          ${fijo ? `<input id="visFVend" class="vz-in" value="${visEsc(vendSel)}" readonly>` : `<select id="visFVend" class="vz-in"><option value="">-- Seleccionar vendedor --</option>${opcVend}</select>`}
+          <div class="vz-row2">
+            <div><label class="vz-lab">Fecha de visita</label><input id="visFFecha" type="date" class="vz-in" value="${visEsc(v.fecha || visHoy())}" max="${visHoy()}"></div>
+            <div><label class="vz-lab">&nbsp;</label><button type="button" class="vz-btn-soft" onclick="visCheckIn()"><i class="fa-solid fa-location-dot"></i> Check-in ahora</button></div>
+          </div>
+          <div class="vz-row2">
+            <div><label class="vz-lab">Hora llegada (check-in)</label><input id="visFLlegada" type="time" class="vz-in" value="${visEsc(v.horaLlegada || visHora())}"></div>
+            <div><label class="vz-lab">Hora salida (check-out)</label>${ed ? `<input id="visFSalida" type="time" class="vz-in" value="${visEsc(v.horaSalida || '')}">` : `<div class="vz-in vz-in-off"><i class="fa-solid fa-clock-rotate-left"></i> Auto al guardar</div>`}</div>
+          </div>
+        </div>
+        <div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-shop"></i> 2. Datos del cliente</div>
+          <label class="vz-lab">Nombre del negocio / empresa *</label><input id="visFNegocio" class="vz-in vz-up" placeholder="EJ. DISTRIBUCIONES EL HOGAR" value="${visEsc(v.negocio || '')}" oninput="visBuscarRepetido()">
+          <div id="visRepetido"></div>
+          <label class="vz-lab">Nombre del contacto *</label><input id="visFContacto" class="vz-in vz-up" placeholder="EJ. JUAN PÉREZ" value="${visEsc(v.contacto || '')}">
+          <label class="vz-lab">Teléfono / WhatsApp *</label><input id="visFTel" type="tel" inputmode="tel" class="vz-in" placeholder="300 123 4567" value="${visEsc(v.telefono || '')}" oninput="visBuscarRepetido()">
+          <div class="vz-lab-row"><label class="vz-lab">Dirección</label><button type="button" class="vz-link" onclick="visCapturarGPS()"><i class="fa-solid fa-crosshairs"></i> Cap. GPS</button></div>
+          <input id="visFDir" class="vz-in" placeholder="Calle, número, barrio, ciudad" value="${visEsc(v.direccion || '')}">
+          <div id="visGpsInfo" class="vz-mini">${VIS.gps ? visGpsLink(VIS.gps) : ''}</div>
+          <label class="vz-lab">Correo electrónico</label><input id="visFCorreo" type="email" class="vz-in" placeholder="contacto@empresa.com" value="${visEsc(v.correo || '')}">
+          <label class="vz-lab">Tipo de negocio *</label><select id="visFTipo" class="vz-in"><option value="">-- Seleccionar --</option>${VIS_TIPOS_NEGOCIO.concat(v.tipoNegocio && !VIS_TIPOS_NEGOCIO.includes(v.tipoNegocio) ? [v.tipoNegocio] : []).map(t => `<option ${t === v.tipoNegocio ? 'selected' : ''}>${visEsc(t)}</option>`).join('')}</select>
+          <label class="vz-lab">Observaciones</label><textarea id="visFNota" class="vz-in" rows="2" placeholder="Qué productos le interesan, próxima visita…">${visEsc(v.nota || '')}</textarea>
+        </div>
+        <div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-chart-line"></i> 3. Estado del cliente</div>
+          ${VIS_ESTADOS.map(([t, c]) => `<label class="vz-radio"><input type="radio" name="visFEstado" value="${t}" ${t === estado ? 'checked' : ''}><span class="vz-dot" style="background:${c}"></span> ${t}</label>`).join('')}
+        </div>
+        <button type="button" id="visBtnGuardar" class="vz-btn-main" onclick="visGuardarForm()"><i class="fa-solid fa-paper-plane"></i> ${ed ? 'Guardar cambios' : 'Guardar registro'}</button>
+        ${ed ? `<button type="button" class="vz-btn-ghost" onclick="visCancelarEdicion()">Cancelar edición</button>` : ''}
+      </div>`;
+    }
+    function visPintarResumenForm() {
+      const el = document.getElementById('visResumenForm');
+      if (!el || VIS.editId) return;
+      const yo = visMiVendedor();
+      if (!yo) { el.innerHTML = ''; return; }
+      const ym = visHoy().slice(0, 7);
+      const mias = Object.values(VIS.visitas).filter(v => visNorm(v.vendedor) === yo);
+      const hoy = mias.filter(v => v.fecha === visHoy()).length;
+      const mes = mias.filter(v => visYM(v) === ym).length;
+      let meta = 0;
+      try { meta = Number(getReglasMes(ym.slice(0, 4), ym.slice(5, 7)).metaVisitas) || 0; } catch (e) {}
+      el.innerHTML = `<div class="vz-mini-cards"><div><b>${hoy}</b><span>hoy</span></div><div><b>${mes}${meta ? ' / ' + meta : ''}</b><span>visitas en ${VIS_MESES[ym.slice(5, 7)].toLowerCase()}${meta ? ' (meta)' : ''}</span></div></div>`;
+    }
+    function visGpsLink(g) { return `<a href="https://www.google.com/maps?q=${encodeURIComponent(g)}" target="_blank" rel="noopener"><i class="fa-solid fa-map-pin"></i> Ubicación guardada (${visEsc(g)})</a>`; }
+    function visPedirGPS(cb) {
+      const info = document.getElementById('visGpsInfo');
+      if (!navigator.geolocation) { if (info) info.textContent = 'Este equipo no tiene GPS disponible.'; return; }
+      if (info) info.textContent = 'Buscando ubicación…';
+      navigator.geolocation.getCurrentPosition(p => {
+        VIS.gps = `${p.coords.latitude.toFixed(7)},${p.coords.longitude.toFixed(7)}`;
+        if (info) info.innerHTML = visGpsLink(VIS.gps);
+        if (cb) cb();
+      }, err => { if (info) info.textContent = 'No se pudo tomar la ubicación (' + (err.message || 'permiso negado') + '). Puedes guardar sin ella.'; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    }
+    function visCapturarGPS() { visPedirGPS(); }
+    function visCheckIn() {
+      const f = document.getElementById('visFFecha'); if (f) f.value = visHoy();
+      const h = document.getElementById('visFLlegada'); if (h) h.value = visHora();
+      visPedirGPS();
+    }
+    function visSoloDigitos(t) { return String(t || '').replace(/\D/g, '').replace(/^57(?=\d{10}$)/, ''); }
+    function visBuscarRepetido() {
+      const el = document.getElementById('visRepetido');
+      if (!el) return;
+      const neg = String(document.getElementById('visFNegocio')?.value || '').trim().toUpperCase();
+      const tel = visSoloDigitos(document.getElementById('visFTel')?.value);
+      const hits = Object.values(VIS.visitas).filter(v => v.id !== VIS.editId && ((neg.length >= 4 && String(v.negocio || '').toUpperCase() === neg) || (tel.length >= 7 && visSoloDigitos(v.telefono) === tel)));
+      if (!hits.length) { el.innerHTML = ''; return; }
+      hits.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+      const u = hits[0];
+      el.innerHTML = `<div class="vz-aviso">Ya visitado: <b>${visEsc(u.negocio)}</b> el ${visEsc(u.fecha)} por ${visEsc(u.vendedor)} (${visEsc(u.estado)})${hits.length > 1 ? ` · ${hits.length} visitas` : ''}. Puedes registrar la nueva visita igual.</div>`;
+    }
+    function visCancelarEdicion() { VIS.editId = null; VIS.tab = 'lista'; renderVisitasView(); }
+    function visEditar(id) { if (!visPuedeEditar(VIS.visitas[id])) return; VIS.editId = id; VIS.tab = 'nueva'; renderVisitasView(); window.scrollTo({ top: 0 }); }
+    function visPuedeEditar(v) {
+      if (!v || !currentUser) return false;
+      if (visEsGestor()) return true;
+      return visNorm(v.vendedor) === visMiVendedor() && !v.llamada && !v.yaCliente;
+    }
+
+    function visGuardarForm() {
+      const g = id => String(document.getElementById(id)?.value || '').trim();
+      const vendedor = normalizeVendorName(g('visFVend'));
+      const fecha = g('visFFecha');
+      const negocio = g('visFNegocio').toUpperCase();
+      const contacto = g('visFContacto').toUpperCase();
+      const telefono = g('visFTel');
+      const tipo = g('visFTipo');
+      const estado = (document.querySelector('input[name="visFEstado"]:checked') || {}).value || 'Cliente potencial';
+      const falta = [];
+      if (!vendedor) falta.push('Vendedor');
+      if (!fecha) falta.push('Fecha');
+      if (!negocio) falta.push('Nombre del negocio');
+      if (!contacto) falta.push('Nombre del contacto');
+      if (visSoloDigitos(telefono).length < 7) falta.push('Teléfono');
+      if (!tipo) falta.push('Tipo de negocio');
+      if (falta.length) { alert('Falta: ' + falta.join(', ') + '.'); return; }
+      if (fecha > visHoy()) { alert('La fecha de visita no puede ser futura.'); return; }
+      const ahora = new Date().toISOString();
+      const prev = VIS.editId ? VIS.visitas[VIS.editId] : null;
+      const id = prev ? prev.id : ('VIS-' + Date.now() + Math.floor(Math.random() * 10));
+      const v = {
+        id, vendedor, fecha,
+        horaLlegada: g('visFLlegada'),
+        horaSalida: prev ? g('visFSalida') : visHora(),
+        negocio, contacto, telefono,
+        direccion: g('visFDir'), gps: VIS.gps || '', correo: g('visFCorreo').toLowerCase(),
+        tipoNegocio: tipo, estado, nota: g('visFNota'),
+        llamada: prev?.llamada || '', yaCliente: prev?.yaCliente || '', llamadaFecha: prev?.llamadaFecha || '', llamadaPor: prev?.llamadaPor || '', llamadaNota: prev?.llamadaNota || '',
+        creado: prev?.creado || ahora, creadoPor: prev?.creadoPor || (currentUser.username || currentUser.name || ''),
+        editado: ahora, editadoPor: currentUser.username || currentUser.name || '',
+        origen: prev?.origen || 'app'
+      };
+      const ymPrev = prev ? visYM(prev) : null;
+      VIS.visitas[id] = v;
+      visMarcar(id, 'set', ymPrev);
+      VIS.editId = null;
+      VIS.gps = '';
+      if (typeof triggerReminder === 'function') triggerReminder(prev ? '✅ Visita actualizada' : '✅ Visita registrada', `${negocio} · ${vendedor} · ${fecha}`);
+      VIS.tab = prev ? 'lista' : 'nueva';
+      renderVisitasView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function visEliminar(id) {
+      const v = VIS.visitas[id];
+      if (!v || !visPuedeEditar(v)) return;
+      if (!confirm(`¿Eliminar la visita a ${v.negocio} del ${v.fecha}?`)) return;
+      const ym = visYM(v);
+      delete VIS.visitas[id];
+      visMarcar(id, 'del', ym);
+      renderVisitasView();
+    }
+
+    // ---------- Lista ----------
+    function visMesesDisponibles() {
+      const set = new Set(visVisibles().map(visYM).filter(x => x !== 'sin-fecha'));
+      set.add(visHoy().slice(0, 7));
+      return Array.from(set).sort().reverse();
+    }
+    function visConteo(lista, ym) {
+      // Igual que el Excel anterior: visitas y clientes SI por mes de la visita; llamadas = visitas del mes anterior
+      const r = {};
+      const ymAnt = visYMAnterior(ym);
+      lista.forEach(v => {
+        const n = visNorm(v.vendedor) || 'SIN VENDEDOR';
+        const o = r[n] = r[n] || { vis: 0, si: 0, comp: 0, llAnt: 0, okAnt: 0 };
+        if (visYM(v) === ym) { o.vis++; if (String(v.yaCliente).toUpperCase() === 'SI') o.si++; if (v.estado === 'Ya realizó compra') o.comp++; }
+        if (visYM(v) === ymAnt) { o.llAnt++; if (String(v.llamada).toUpperCase() === 'OK') o.okAnt++; }
+      });
+      return r;
+    }
+    function visHtmlLista() {
+      if (!VIS.mes) VIS.mes = visHoy().slice(0, 7);
+      const todas = visVisibles();
+      const veTodo = visVeTodo();
+      let lista = todas.filter(v => VIS.mes === 'todos' || visYM(v) === VIS.mes);
+      if (VIS.vend) lista = lista.filter(v => visNorm(v.vendedor) === VIS.vend);
+      if (VIS.estado) lista = lista.filter(v => v.estado === VIS.estado);
+      const q = VIS.buscar.trim().toUpperCase();
+      if (q) lista = lista.filter(v => [v.negocio, v.contacto, v.telefono, v.direccion, v.tipoNegocio].some(x => String(x || '').toUpperCase().includes(q)));
+      lista.sort((a, b) => (String(b.fecha) + String(b.horaLlegada)).localeCompare(String(a.fecha) + String(a.horaLlegada)));
+      const meses = visMesesDisponibles();
+      let meta = 0;
+      if (VIS.mes !== 'todos') { try { meta = Number(getReglasMes(VIS.mes.slice(0, 4), VIS.mes.slice(5, 7)).metaVisitas) || 0; } catch (e) {} }
+      const cont = VIS.mes === 'todos' ? null : visConteo(todas, VIS.mes);
+      let h = `<div class="vz-card vz-filtros">
+        <select class="vz-in" onchange="VIS.mes=this.value;renderVisitasView()"><option value="todos" ${VIS.mes === 'todos' ? 'selected' : ''}>Todos los meses</option>${meses.map(m => `<option value="${m}" ${m === VIS.mes ? 'selected' : ''}>${visMesTxt(m)}</option>`).join('')}</select>
+        ${veTodo ? `<select class="vz-in" onchange="VIS.vend=this.value;renderVisitasView()"><option value="">Todos los vendedores</option>${visListaVendedores().map(n => `<option ${n === VIS.vend ? 'selected' : ''}>${visEsc(n)}</option>`).join('')}</select>` : ''}
+        <select class="vz-in" onchange="VIS.estado=this.value;renderVisitasView()"><option value="">Todos los estados</option>${VIS_ESTADOS.map(([t]) => `<option ${t === VIS.estado ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <input class="vz-in" placeholder="Buscar negocio, contacto, teléfono…" value="${visEsc(VIS.buscar)}" onchange="VIS.buscar=this.value;renderVisitasView()">
+        <button type="button" class="vz-btn-soft" onclick="visExportarExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button>
+      </div>`;
+      if (cont) {
+        const nombres = Object.keys(cont).filter(n => !VIS.vend || n === VIS.vend).filter(n => cont[n].vis || cont[n].llAnt).sort((a, b) => cont[b].vis - cont[a].vis);
+        if (nombres.length) {
+          h += `<div class="vz-kpis">` + nombres.map(n => {
+            const o = cont[n];
+            const pct = meta ? Math.min(100, Math.round(o.vis / meta * 100)) : 0;
+            return `<div class="vz-kpi"><div class="vz-kpi-n">${visEsc(n)}</div><div class="vz-kpi-v">${o.vis}${meta ? `<small> / ${meta} visitas</small>` : '<small> visitas</small>'}</div>
+              ${meta ? `<div class="vz-bar"><span style="width:${pct}%"></span></div>` : ''}
+              <div class="vz-kpi-d">Clientes SI (llamada): <b>${o.si}</b> · Dicen que compró: ${o.comp}</div></div>`;
+          }).join('') + `</div>`;
+        }
+      }
+      h += `<div class="vz-mini">${lista.length} visita(s)</div>`;
+      if (!lista.length) h += `<div class="vz-card vz-vacio">No hay visitas con estos filtros.${!VIS.cargadoNube ? ' Conectando con la nube…' : ''}</div>`;
+      h += `<div class="vz-lista">` + lista.slice(0, 300).map(v => {
+        const col = (VIS_ESTADOS.find(e => e[0] === v.estado) || ['', '#94a3b8'])[1];
+        const pend = VIS.pend[v.id] ? '<span class="vz-tag vz-tag-amber">sin subir</span>' : '';
+        const ll = v.llamada ? `<span class="vz-tag ${String(v.llamada).toUpperCase() === 'OK' ? 'vz-tag-ok' : 'vz-tag-rose'}"><i class="fa-solid fa-phone"></i> ${visEsc(v.llamada)}</span>` : '<span class="vz-tag">Llamada pendiente</span>';
+        const yc = v.yaCliente ? `<span class="vz-tag ${v.yaCliente === 'SI' ? 'vz-tag-ok' : ''}">Ya es cliente: ${visEsc(v.yaCliente)}</span>` : '';
+        const tel = visSoloDigitos(v.telefono);
+        return `<div class="vz-item"><div class="vz-item-h"><div><div class="vz-item-t">${visEsc(v.negocio)}</div><div class="vz-mini">${visEsc(v.fecha)} ${visEsc(v.horaLlegada || '')}${v.horaSalida ? '–' + visEsc(v.horaSalida) : ''} · ${visEsc(v.vendedor)}</div></div>
+          <span class="vz-estado" style="--c:${col}">${visEsc(v.estado)}</span></div>
+          <div class="vz-item-b">${visEsc(v.contacto || '')}${v.telefono ? ` · <a href="tel:${visEsc(tel)}">${visEsc(v.telefono)}</a> · <a href="https://wa.me/57${visEsc(tel)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i></a>` : ''}${v.direccion ? ' · ' + visEsc(v.direccion) : ''}${v.gps ? ` · <a href="https://www.google.com/maps?q=${encodeURIComponent(v.gps)}" target="_blank" rel="noopener"><i class="fa-solid fa-map-pin"></i> mapa</a>` : ''}</div>
+          <div class="vz-item-b">${visEsc(v.tipoNegocio || '')}${v.correo ? ' · ' + visEsc(v.correo) : ''}${v.nota ? ' · <i>' + visEsc(v.nota) + '</i>' : ''}</div>
+          <div class="vz-item-f"><div>${ll} ${yc} ${pend}</div><div>${visPuedeEditar(v) ? `<button type="button" class="vz-link" onclick="visEditar('${visEsc(v.id)}')"><i class="fa-solid fa-pen"></i> Editar</button> <button type="button" class="vz-link vz-link-rose" onclick="visEliminar('${visEsc(v.id)}')"><i class="fa-solid fa-trash"></i></button>` : ''}</div></div></div>`;
+      }).join('') + `</div>`;
+      if (lista.length > 300) h += `<div class="vz-mini">Se muestran 300 de ${lista.length}. Usa los filtros o descarga el Excel.</div>`;
+      return h;
+    }
+
+    // ---------- Llamadas (control de llamadas) ----------
+    function visHtmlLlamadas() {
+      if (!VIS.llMes) VIS.llMes = visYMAnterior(visHoy().slice(0, 7));
+      const todas = Object.values(VIS.visitas);
+      let lista = todas.filter(v => VIS.llMes === 'todos' || visYM(v) === VIS.llMes);
+      if (VIS.llVend) lista = lista.filter(v => visNorm(v.vendedor) === VIS.llVend);
+      const tot = lista.length, ok = lista.filter(v => String(v.llamada).toUpperCase() === 'OK').length, hechas = lista.filter(v => v.llamada).length, si = lista.filter(v => v.yaCliente === 'SI').length;
+      if (VIS.llFiltro === 'pendientes') lista = lista.filter(v => !v.llamada || String(v.llamada).toUpperCase() !== 'OK' || !v.yaCliente);
+      lista.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+      const meses = visMesesDisponibles();
+      let h = `<div class="vz-card vz-filtros">
+        <select class="vz-in" onchange="VIS.llMes=this.value;renderVisitasView()"><option value="todos" ${VIS.llMes === 'todos' ? 'selected' : ''}>Todos los meses</option>${meses.map(m => `<option value="${m}" ${m === VIS.llMes ? 'selected' : ''}>Visitas de ${visMesTxt(m)}</option>`).join('')}</select>
+        <select class="vz-in" onchange="VIS.llVend=this.value;renderVisitasView()"><option value="">Todos los vendedores</option>${visListaVendedores().map(n => `<option ${n === VIS.llVend ? 'selected' : ''}>${visEsc(n)}</option>`).join('')}</select>
+        <select class="vz-in" onchange="VIS.llFiltro=this.value;renderVisitasView()"><option value="pendientes" ${VIS.llFiltro === 'pendientes' ? 'selected' : ''}>Por llamar o sin confirmar</option><option value="todas" ${VIS.llFiltro === 'todas' ? 'selected' : ''}>Todas</option></select>
+      </div>
+      <div class="vz-kpis"><div class="vz-kpi"><div class="vz-kpi-n">Visitas del mes</div><div class="vz-kpi-v">${tot}</div></div>
+        <div class="vz-kpi"><div class="vz-kpi-n">Llamadas OK</div><div class="vz-kpi-v">${ok}<small> / ${tot}</small></div><div class="vz-kpi-d">${hechas} llamadas hechas</div></div>
+        <div class="vz-kpi"><div class="vz-kpi-n">Ya son clientes (SI)</div><div class="vz-kpi-v">${si}</div></div></div>
+      <div class="vz-mini">Las llamadas OK de un mes cuentan para la encuesta (T2) del mes siguiente; los "Ya es cliente: SI" cuentan como 3B del vendedor en el mes de la visita.</div>
+      <div class="vz-lista">`;
+      if (!lista.length) h += `<div class="vz-card vz-vacio">No hay visitas por llamar en este filtro.</div>`;
+      h += lista.slice(0, 300).map(v => {
+        const tel = visSoloDigitos(v.telefono);
+        const b = (campo, val, txt, cls) => `<button type="button" class="vz-chip ${String(v[campo]) === val ? cls : ''}" onclick="visMarcarLlamada('${visEsc(v.id)}','${campo}','${val}')">${txt}</button>`;
+        return `<div class="vz-item"><div class="vz-item-h"><div><div class="vz-item-t">${visEsc(v.negocio)}</div><div class="vz-mini">${visEsc(v.fecha)} · ${visEsc(v.vendedor)} · ${visEsc(v.estado)}</div></div>
+          ${tel ? `<a class="vz-btn-soft vz-btn-sm" href="tel:${visEsc(tel)}"><i class="fa-solid fa-phone"></i> ${visEsc(v.telefono)}</a>` : ''}</div>
+          <div class="vz-item-b">${visEsc(v.contacto || '')}${v.direccion ? ' · ' + visEsc(v.direccion) : ''}</div>
+          <div class="vz-ll"><span class="vz-ll-l">Llamada</span>${VIS_LLAMADA_OPC.map(o => b('llamada', o, o, o === 'OK' ? 'vz-chip-ok' : 'vz-chip-rose')).join('')}</div>
+          <div class="vz-ll"><span class="vz-ll-l">¿Ya es cliente?</span>${b('yaCliente', 'SI', 'SI', 'vz-chip-ok')}${b('yaCliente', 'NO', 'NO', 'vz-chip-rose')}</div>
+          ${v.llamadaFecha ? `<div class="vz-mini">Marcado por ${visEsc(v.llamadaPor)} el ${visEsc(String(v.llamadaFecha).slice(0, 10))}</div>` : ''}</div>`;
+      }).join('') + `</div>`;
+      return h;
+    }
+    function visMarcarLlamada(id, campo, val) {
+      if (!visEsGestor()) return;
+      const v = VIS.visitas[id];
+      if (!v) return;
+      v[campo] = v[campo] === val ? '' : val; // otro clic quita la marca
+      v.llamadaFecha = new Date().toISOString();
+      v.llamadaPor = currentUser.name || currentUser.username || '';
+      v.editado = v.llamadaFecha;
+      v.editadoPor = currentUser.username || currentUser.name || '';
+      visMarcar(id, 'set', visYM(v));
+      renderVisitasView();
+    }
+
+    // ---------- Resumen e Indicadores ----------
+    function visParsedRegistro() {
+      // Mismo formato que el Excel "Clientes nuevos" (hojas Visitas y control llamadas) para usar el motor de liquidación tal cual
+      const lista = Object.values(VIS.visitas);
+      if (!lista.length) return null;
+      const aFecha = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : ''; };
+      const rowsVis = [['ID Visita', 'Fecha Registro', 'Vendedor', 'Fecha Visita', 'Nombre Negocio / Empresa', 'Estado del Cliente']];
+      const rowsLla = [['Fecha Visita', 'Vendedor', 'Nombre Negocio / Empresa', 'Estado del Cliente', 'LLAMADA REALIZADA', 'YA ES CLIENTE']];
+      lista.forEach(v => {
+        rowsVis.push([v.id, aFecha(v.creado), v.vendedor, aFecha(v.fecha), v.negocio, v.estado]);
+        rowsLla.push([aFecha(v.fecha), v.vendedor, v.negocio, v.estado, v.llamada || '', v.yaCliente || '']);
+      });
+      return { rowsVis, rowsLla, desdeRegistroV91: true };
+    }
+    window.visParsedRegistro = visParsedRegistro;
+
+    function visHtmlResumen() {
+      const todas = Object.values(VIS.visitas);
+      const meses = Array.from(new Set(todas.map(visYM).filter(x => x !== 'sin-fecha'))).sort().reverse();
+      const vends = visListaVendedores().filter(n => todas.some(v => visNorm(v.vendedor) === n));
+      let h = `<div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-table"></i> Visitas y clientes SI por mes</div>
+        <div class="vz-mini">Así entran a Indicadores: <b>3A Visitas</b> = visitas del mes; <b>3B Compra</b> = visitas del mes marcadas "Ya es cliente: SI"; <b>T2 Encuestas</b> = llamadas OK sobre las visitas del mes anterior. Al cargar la carpeta en Importables se usan estos datos automáticamente. Con el botón "Pasar" se actualiza un mes ya liquidado sin volver a cargar la carpeta.</div>
+        <div class="vz-scroll"><table class="vz-tabla"><thead><tr><th>Mes</th>${vends.map(n => `<th>${visEsc(n.split(' ')[0])}<br><small>vis · SI</small></th>`).join('')}<th>Llamadas OK<br><small>(mes ant.)</small></th><th></th></tr></thead><tbody>`;
+      meses.forEach(ym => {
+        const c = visConteo(todas, ym);
+        const llAnt = Object.values(c).reduce((s, o) => s + o.llAnt, 0), okAnt = Object.values(c).reduce((s, o) => s + o.okAnt, 0);
+        const [anio, mes] = ym.split('-');
+        let liq = false, cong = false;
+        try { const b = BASE_DATOS_PACHIBA[mes]; liq = !!(b && Array.isArray(b.asesores) && b.asesores.length && !b.isBlank); cong = isIndicadorPeriodFrozen(mes); } catch (e) {}
+        const pasado = state.dhogarDatosManuales?.[ym]?.desdeVisitasV91;
+        h += `<tr><td><b>${visMesTxt(ym)}</b></td>${vends.map(n => { const o = c[n]; return `<td>${o && o.vis ? `${o.vis} · ${o.si}` : '<span class="vz-gris">—</span>'}</td>`; }).join('')}<td>${llAnt ? `${okAnt} / ${llAnt}` : '<span class="vz-gris">—</span>'}</td>
+          <td>${cong ? '<span class="vz-tag">🔒 Congelado</span>' : (liq ? `<button type="button" class="vz-btn-soft vz-btn-sm" onclick="visPasarAIndicadores('${ym}')"><i class="fa-solid fa-arrow-right"></i> Pasar a Indicadores</button>${pasado ? `<div class="vz-mini">Pasado ${visEsc(String(pasado).slice(0, 10))}</div>` : ''}` : '<span class="vz-mini">Sin liquidar: se usa al cargar la carpeta</span>')}</td></tr>`;
+      });
+      if (!meses.length) h += `<tr><td colspan="${vends.length + 3}">Aún no hay visitas registradas.</td></tr>`;
+      h += `</tbody></table></div></div>
+        <div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-file-import"></i> Historial del Excel anterior</div>
+        <div class="vz-mini">Para traer las visitas y llamadas del Excel "Clientes nuevos" (Google), súbelo en <a href="#" class="vz-link" onclick="switchTab('importables');return false;">Importables</a>. Se agregan una sola vez (por "ID Visita"); si lo vuelves a subir no se duplican.</div></div>`;
+      return h;
+    }
+
+    function visPasarAIndicadores(ym) {
+      if (!visEsGestor()) return;
+      const [anio, mes] = ym.split('-');
+      const base = BASE_DATOS_PACHIBA[mes];
+      if (!base || !Array.isArray(base.asesores) || !base.asesores.length || base.isBlank) { alert('Ese mes aún no está liquidado: las visitas se usarán al cargar su carpeta en Importables.'); return; }
+      if (isIndicadorPeriodFrozen(mes)) { alert('Ese mes está congelado en Indicadores; no se modifica.'); return; }
+      const ex = extraerDatosClientesNuevosPachiba(visParsedRegistro(), anio, mes);
+      if (!state.dhogarDatosManuales) state.dhogarDatosManuales = {};
+      const man = state.dhogarDatosManuales[ym] = { ...(state.dhogarDatosManuales[ym] || {}) };
+      man.asesores = { ...(man.asesores || {}) };
+      const noms = new Set([...base.asesores.map(a => normalizarAsesorPachibaHub(a.nombre)), ...Object.keys(ex.visitasPorAsesor), ...Object.keys(ex.clientesSiPorAsesor)].filter(Boolean));
+      const lineas = [];
+      noms.forEach(n => {
+        const vis = ex.visitasPorAsesor[n] || 0, si = ex.clientesSiPorAsesor[n] || 0;
+        const ant = man.asesores[n] || {};
+        if (!(n in ex.visitasPorAsesor) && !(n in ex.clientesSiPorAsesor) && !base.asesores.some(a => normalizarAsesorPachibaHub(a.nombre) === n)) return;
+        man.asesores[n] = { ...ant, visitas: vis, clientesSi: si };
+        if (vis || si) lineas.push(`${n}: ${vis} visitas, ${si} clientes SI`);
+      });
+      // T2 encuestas: llamadas OK de las visitas del mes anterior (igual que con el Excel). Solo si ya hay
+      // datos de transversales para no dejar en cero bodega/despachos/averías.
+      let encTxt = 'Encuestas (T2): sin visitas el mes anterior, no se cambian.';
+      if (ex.encTotPrev > 0) {
+        const tr = COMISIONES_PACHIBA[mes]?.transversales || {};
+        let mt = man.transversales ? { ...man.transversales } : null;
+        if (!mt && tr.bodega_cumplimiento_pct !== undefined && tr.despachos_cumplimiento_pct !== undefined) {
+          mt = { encOk: tr.encuestas_llamadas_ok ?? 0, encTot: tr.encuestas_total_clientes ?? 1, encPct: null,
+            avTot: tr.averias_total_pedidos ?? 1, avCon: tr.averias_con_averia ?? 0, avSinPct: tr.averias_sin_averia_pct ?? null,
+            bodPct: tr.bodega_cumplimiento_pct || 0, despPct: tr.despachos_cumplimiento_pct || 0 };
+        }
+        if (mt) { mt.encOk = ex.encOkPrev; mt.encTot = ex.encTotPrev; mt.encPct = null; man.transversales = mt; encTxt = `Encuestas (T2): ${ex.encOkPrev} OK de ${ex.encTotPrev}.`; }
+        else encTxt = `Encuestas (T2): ${ex.encOkPrev} OK de ${ex.encTotPrev}; no se pasaron porque el mes no tiene transversales guardados (digítalos en Datos Manuales).`;
+      }
+      if (!lineas.length && !confirm(`${visMesTxt(ym)} no tiene visitas registradas: todos los asesores quedarán con 0 visitas y 0 clientes SI. ¿Continuar?`)) return;
+      man.actualizado = new Date().toISOString();
+      man.usuario = currentUser?.name || '';
+      man.desdeVisitasV91 = man.actualizado;
+      const r = recalcularMesConManuales(anio, mes);
+      state.pachibaData = { COMISIONES_PACHIBA, BASE_DATOS_PACHIBA };
+      saveState();
+      try { pachibaInitialized = false; } catch (e) {}
+      renderVisitasView();
+      alert(r === 'ok' ? `✅ ${visMesTxt(ym)} recalculado en Indicadores y Comisiones.\n\n${lineas.join('\n') || 'Sin visitas.'}\n${encTxt}` : `No se pudo recalcular (${r}).`);
+    }
+
+    // ---------- Importar el Excel anterior (desde Importables) ----------
+    function visValorCelda(x) { return x === null || x === undefined ? '' : x; }
+    function visFechaISO(val) {
+      if (val instanceof Date && !isNaN(val)) return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}-${String(val.getDate()).padStart(2, '0')}`;
+      try { const d = parseFechaFlexibleExcel(val); if (d) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; } catch (e) {}
+      return '';
+    }
+    function visHoraTxt(val) {
+      if (val instanceof Date && !isNaN(val)) return `${String(val.getHours()).padStart(2, '0')}:${String(val.getMinutes()).padStart(2, '0')}`;
+      if (typeof val === 'number') { const m = Math.round((val % 1) * 1440); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
+      const s = String(val || '').trim(); const m = s.match(/(\d{1,2}):(\d{2})/); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : '';
+    }
+    function visTelTxt(val) { if (typeof val === 'number') return String(Math.round(val)); return String(val || '').trim(); }
+
+    async function visImportarExcelClientesNuevos(file) {
+      const parsed = await parseClientesNuevosWorkbook(file);
+      if (!parsed || !parsed.rowsVis || parsed.rowsVis.length < 2) throw new Error('No encontré la hoja "Visitas" en ' + file.name);
+      const hv = findHeaderRow(parsed.rowsVis, ['vendedor']);
+      const hIdx = hv.idx >= 0 ? hv.idx : 0;
+      const H = (parsed.rowsVis[hIdx] || []).map(c => String(c || '').trim().toLowerCase());
+      const col = (...k) => buscarColumnaPachiba(H, k);
+      const c = { id: col('id visita', 'id'), reg: col('fecha registro'), vend: col('vendedor'), fecha: col('fecha visita'), lleg: col('hora llegada'), sal: col('hora salida'),
+        neg: col('nombre negocio', 'negocio', 'empresa'), cont: col('nombre contacto', 'contacto'), tel: col('teléfono', 'telefono', 'whatsapp'), dir: col('dirección', 'direccion'),
+        gps: col('coordenadas', 'gps'), mail: col('correo', 'email'), tipo: col('tipo de negocio', 'tipo'), est: col('estado del cliente', 'estado') };
+      const leidas = [];
+      for (let i = hIdx + 1; i < parsed.rowsVis.length; i++) {
+        const r = parsed.rowsVis[i] || [];
+        const g = k => (c[k] >= 0 ? visValorCelda(r[c[k]]) : '');
+        const negocio = String(g('neg')).trim().toUpperCase();
+        const vend = normalizeVendorName(g('vend'));
+        if (!negocio && !vend) continue;
+        const creadoD = g('reg');
+        const creado = creadoD instanceof Date ? creadoD.toISOString() : (visFechaISO(creadoD) ? visFechaISO(creadoD) + 'T12:00:00.000Z' : '');
+        const fecha = visFechaISO(g('fecha')) || creado.slice(0, 10);
+        const id = String(g('id')).trim() || ('VIS-X' + (fecha || '') + '-' + i);
+        leidas.push({ id, vendedor: vend, fecha, horaLlegada: visHoraTxt(g('lleg')), horaSalida: visHoraTxt(g('sal')), negocio, contacto: String(g('cont')).trim().toUpperCase(),
+          telefono: visTelTxt(g('tel')), direccion: String(g('dir')).trim(), gps: String(g('gps')).trim(), correo: String(g('mail')).trim().toLowerCase(),
+          tipoNegocio: String(g('tipo')).trim(), estado: String(g('est')).trim() || 'Cliente potencial', nota: '',
+          llamada: '', yaCliente: '', llamadaFecha: '', llamadaPor: '', llamadaNota: '', creado: creado || (fecha ? fecha + 'T12:00:00.000Z' : new Date().toISOString()), creadoPor: 'Excel Clientes nuevos',
+          editado: '', editadoPor: '', origen: 'excel' });
+      }
+      // Hoja "control llamadas": se une a la visita por fecha + vendedor + negocio (en ese orden, por si hay repetidas)
+      let marcas = 0;
+      if (parsed.rowsLla && parsed.rowsLla.length > 1 && parsed.rowsLla !== parsed.rowsVis) {
+        const hl = findHeaderRow(parsed.rowsLla, ['vendedor']);
+        const lIdx = hl.idx >= 0 ? hl.idx : 0;
+        const HL = (parsed.rowsLla[lIdx] || []).map(x => String(x || '').trim().toLowerCase());
+        const cl = { fecha: buscarColumnaPachiba(HL, ['fecha visita', 'fecha']), vend: buscarColumnaPachiba(HL, ['vendedor']), neg: buscarColumnaPachiba(HL, ['nombre negocio', 'negocio', 'empresa']),
+          ll: buscarColumnaPachiba(HL, ['llamada realizada', 'lamada realizada', 'llamada']), si: buscarColumnaPachiba(HL, ['ya es cliente', 'es cliente']) };
+        const clave = (f, v, n) => `${f}|${normalizeVendorName(v)}|${String(n || '').trim().toUpperCase()}`;
+        const usadas = new Set();
+        const porClave = {};
+        leidas.forEach(v => { (porClave[clave(v.fecha, v.vendedor, v.negocio)] = porClave[clave(v.fecha, v.vendedor, v.negocio)] || []).push(v); });
+        const porVN = {};
+        leidas.forEach(v => { (porVN[clave('', v.vendedor, v.negocio)] = porVN[clave('', v.vendedor, v.negocio)] || []).push(v); });
+        if (cl.vend >= 0 && cl.neg >= 0 && (cl.ll >= 0 || cl.si >= 0)) {
+          for (let i = lIdx + 1; i < parsed.rowsLla.length; i++) {
+            const r = parsed.rowsLla[i] || [];
+            const ll = cl.ll >= 0 ? String(visValorCelda(r[cl.ll])).trim() : '';
+            const si = cl.si >= 0 ? String(visValorCelda(r[cl.si])).trim().toUpperCase().replace('SÍ', 'SI') : '';
+            if (!ll && !si) continue;
+            const f = cl.fecha >= 0 ? visFechaISO(r[cl.fecha]) : '';
+            const cands = (f ? porClave[clave(f, r[cl.vend], r[cl.neg])] : porVN[clave('', r[cl.vend], r[cl.neg])]) || [];
+            const v = cands.find(x => !usadas.has(x.id));
+            if (!v) continue;
+            usadas.add(v.id);
+            v.llamada = /^ok$/i.test(ll) ? 'OK' : ll;
+            v.yaCliente = si;
+            if (ll || si) { v.llamadaFecha = v.creado; v.llamadaPor = 'Excel Clientes nuevos'; marcas++; }
+          }
+        }
+      }
+      // Agregar sin duplicar: lo que ya está en la app gana; solo se completan llamadas vacías
+      let nuevas = 0, completadas = 0;
+      leidas.forEach(v => {
+        const ex = VIS.visitas[v.id];
+        if (!ex) { VIS.visitas[v.id] = v; VIS.pend[v.id] = { op: 'set', ts: Date.now() + Math.random() }; nuevas++; return; }
+        if ((!ex.llamada && v.llamada) || (!ex.yaCliente && v.yaCliente)) {
+          if (!ex.llamada && v.llamada) ex.llamada = v.llamada;
+          if (!ex.yaCliente && v.yaCliente) ex.yaCliente = v.yaCliente;
+          ex.llamadaFecha = ex.llamadaFecha || v.llamadaFecha; ex.llamadaPor = ex.llamadaPor || v.llamadaPor;
+          ex.editado = new Date().toISOString();
+          VIS.pend[v.id] = { op: 'set', ts: Date.now() + Math.random() };
+          completadas++;
+        }
+      });
+      visGuardarLocal();
+      visSubirPendientes();
+      return { leidas: leidas.length, nuevas, completadas, marcas };
+    }
+    window.visImportarExcelClientesNuevos = visImportarExcelClientesNuevos;
+
+    function visExportarExcel() {
+      if (typeof XLSX === 'undefined') { alert('El lector de Excel aún está cargando, intenta de nuevo.'); return; }
+      const lista = visVisibles().filter(v => VIS.mes === 'todos' || !VIS.mes || visYM(v) === VIS.mes).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+      const filas = lista.map(v => ({ 'ID Visita': v.id, 'Fecha Registro': String(v.creado || '').slice(0, 16).replace('T', ' '), 'Vendedor': v.vendedor, 'Fecha Visita': v.fecha, 'Hora Llegada': v.horaLlegada, 'Hora Salida': v.horaSalida,
+        'Nombre Negocio / Empresa': v.negocio, 'Nombre Contacto': v.contacto, 'Teléfono / WhatsApp': v.telefono, 'Dirección': v.direccion, 'Coordenadas GPS': v.gps, 'Correo Electrónico': v.correo,
+        'Tipo de Negocio': v.tipoNegocio, 'Estado del Cliente': v.estado, 'Observaciones': v.nota, 'LLAMADA REALIZADA': v.llamada, 'YA ES CLIENTE': v.yaCliente }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), 'Visitas');
+      XLSX.writeFile(wb, `Visitas ${VIS.mes && VIS.mes !== 'todos' ? visMesTxt(VIS.mes) : 'todas'}.xlsx`);
+    }
   </script>
 </body>
 </html>
