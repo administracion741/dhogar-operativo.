@@ -3564,12 +3564,48 @@
         getDoc(ANALYTICS_DOC_REF).catch(() => null)
       ]);
       const invs = await readAllInvoiceChunksFromCloud(iSnap, Number(merged._invoiceChunkCount) || 1);
+      // v83: se anota qué datos pesados trajo de verdad la nube. Si la nube no los tiene, este equipo
+      // conserva los suyos y los sube (antes un equipo nuevo, sin datos, dejaba la nube vacía).
+      const traia = { invoices: invs.length > 0, pachiba: false, analytics: false };
       if (invs.length > 0) merged.commissionInvoices = invs;
-      if (pSnap && pSnap.exists() && pSnap.data().pachibaData) merged.pachibaData = pSnap.data().pachibaData;
+      else delete merged.commissionInvoices; // nube sin facturas: no borrar las de este equipo
+      if (pSnap && pSnap.exists() && pSnap.data().pachibaData) { merged.pachibaData = pSnap.data().pachibaData; traia.pachiba = true; }
       const full = await leerAnalyticsCompletos(merged);
-      if (full) merged.productAnalytics = full;
+      if (full) { merged.productAnalytics = full; traia.analytics = true; }
       else if (aSnap && aSnap.exists() && aSnap.data().productAnalytics) merged.productAnalytics = aSnap.data().productAnalytics;
+      Object.defineProperty(merged, '__traia', { value: traia, enumerable: false });
       return merged;
+    }
+
+    // v83: después de leer la nube, este equipo recuerda lo que ya está allá para NO volver a escribirlo.
+    // Solo se marcan los datos pesados que la nube sí tenía; los que faltan en la nube y este equipo sí
+    // tiene quedan sin marcar, y se suben. Devuelve true si este equipo tiene algo que la nube no tiene.
+    function sembrarHashesDesdeNube(stateObj, traia) {
+      try {
+        const { invoiceChunks, pachibaPayload, analyticsPayload, analyticsFullJson } = buildSplitPayloads(stateObj);
+        const tieneLocal = {
+          invoices: invoiceChunks.some(c => c.length > 0),
+          pachiba: !!pachibaPayload,
+          analytics: !!analyticsFullJson && analyticsFullJson !== 'null'
+        };
+        let faltaSubir = false;
+        if (traia.invoices || !tieneLocal.invoices) {
+          invoiceChunks.forEach((chunk, idx) => { lastWrittenHash[idx === 0 ? 'invoices_state' : `invoices_state_${idx}`] = hashTexto(JSON.stringify({ commissionInvoices: chunk })); });
+        } else faltaSubir = true;
+        if (pachibaPayload) {
+          if (traia.pachiba) lastWrittenHash.pachiba_state = hashTexto(JSON.stringify({ pachibaData: pachibaPayload }));
+          else faltaSubir = true;
+        }
+        if (traia.analytics || !tieneLocal.analytics) {
+          if (analyticsPayload) lastWrittenHash.analytics_state = hashTexto(JSON.stringify({ productAnalytics: analyticsPayload }));
+          const fullStamp = hashTexto(analyticsFullJson);
+          const partes = [];
+          for (let i = 0; i < analyticsFullJson.length; i += ANALYTICS_FULL_CHUNK_CHARS) partes.push(analyticsFullJson.slice(i, i + ANALYTICS_FULL_CHUNK_CHARS));
+          if (partes.length === 0) partes.push('null');
+          partes.forEach((part, i) => { lastWrittenHash[`analytics_full_${i}`] = hashTexto(JSON.stringify({ json: part, _part: i, _total: partes.length, _stamp: fullStamp })); });
+        } else faltaSubir = true;
+        return faltaSubir;
+      } catch (e) { console.warn('[v83] sembrarHashesDesdeNube', e); return false; }
     }
 
     window.__initCloudSync = async function() {
@@ -3597,6 +3633,19 @@
             isApplyingRemote = false;
           }
           cloudInitDone = true;
+          // v83: si este equipo tiene datos que la nube no tiene (productos, clientes, facturas, meses
+          // recalculados), se suben ya para que los demás usuarios los vean.
+          if (window.__getLocalStateForCloud && sembrarHashesDesdeNube(window.__getLocalStateForCloud(), merged.__traia || {})) {
+            try {
+              window.__lastLocalMutationTs = Date.now();
+              await writeSplitStateToCloud(window.__getLocalStateForCloud());
+              console.info('[v83] Datos de este equipo que faltaban en la nube: subidos.');
+            } catch (errSub) {
+              console.error('[v83] No se pudieron subir los datos que faltaban en la nube:', errSub);
+              marcarPendiente(true);
+              errorEscrituraInicial = errSub;
+            }
+          }
         } else if (window.__getLocalStateForCloud) {
           // Nube vacía, o había cambios locales sin subir más nuevos que la nube: se sube lo local
           cloudInitDone = true;
@@ -3629,6 +3678,8 @@
           } finally {
             isApplyingRemote = false;
           }
+          // v83: lo que llegó de la nube no se vuelve a escribir desde este equipo
+          if (window.__getLocalStateForCloud) sembrarHashesDesdeNube(window.__getLocalStateForCloud(), merged.__traia || {});
           updateCloudIndicator(true, "Nube conectada • En vivo");
         }, (err) => {
           console.error("Snapshot error:", err);
@@ -22975,7 +23026,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v82';
+    const DHOGAR_VERSION = 'v83';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
