@@ -3498,7 +3498,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v85';
+      mainPayload._appVersion = 'v86';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -21881,7 +21881,8 @@ function _pachibaFormatoCOP(n) {
 
         // v85: archivos de otro año: solo Productos y Clientes (inventario y ventas), sin tocar Indicadores ni Comisiones
         const clavesOtrosAnios = Object.keys(otrosAnios).sort();
-        for (const k of clavesOtrosAnios) {
+        // v86: se procesan DESPUÉS de los meses del año principal, para que sus ventas ya estén y se reconozca la columna de referencia
+        const procesarOtrosAnios = async () => { for (const k of clavesOtrosAnios) {
           const o = otrosAnios[k];
           if (pTitle) pTitle.textContent = `Actualizando Productos con ${o.mes}/${o.anio}...`;
           const rowsInvO = o.inventario ? await readExcelOrHtmlToRows(o.inventario) : [];
@@ -21892,10 +21893,11 @@ function _pachibaFormatoCOP(n) {
           if (Array.isArray(window.__dhogarAvisosCarga)) {
             window.__dhogarAvisosCarga.push(`${o.mes}/${o.anio}: es de otro año (${o.anio}); ${o.inventario ? 'su inventario actualizó las existencias de Productos' : 'sus ventas actualizaron Productos y Clientes'}, pero NO se recalcularon Indicadores ni Comisiones.`);
           }
-        }
+        } };
 
         const mesesOrdenados = Object.keys(byMonth).sort();
         if (mesesOrdenados.length === 0 && clavesOtrosAnios.length > 0) {
+          await procesarOtrosAnios();
           saveState();
           renderProductosInteligenciaView();
           renderClientesInteligenciaView();
@@ -22271,6 +22273,7 @@ function _pachibaFormatoCOP(n) {
 
           mesesProcesados++;
         }
+        await procesarOtrosAnios();
 
         state.pachibaData = { COMISIONES_PACHIBA, BASE_DATOS_PACHIBA };
         saveState();
@@ -23113,7 +23116,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v85';
+    const DHOGAR_VERSION = 'v86';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -24300,12 +24303,39 @@ function _pachibaFormatoCOP(n) {
       const monthKey = `${anio}-${mes}`;
 
       if (rowsInv && rowsInv.length > 0) {
-        const hdr = findHeaderRow(rowsInv, ['referencia']);
+        let hdr = findHeaderRow(rowsInv, ['existencia']);
+        if (hdr.idx < 0) hdr = findHeaderRow(rowsInv, ['referencia']);
+        if (hdr.idx < 0) hdr = findHeaderRow(rowsInv, ['ref']);
         const hIdx = hdr.idx >= 0 ? hdr.idx : 0;
         const headers = hdr.idx >= 0 ? hdr.headers : (rowsInv[0] || []).map(c => String(c || '').trim().toLowerCase());
-        const colRef = headers.findIndex(h => h.includes('referencia') || h === 'ref' || h.includes('codigo') || h.includes('código'));
-        const colNom = headers.findIndex(h => h.includes('nombre') || h.includes('descrip') || h.includes('articulo') || h.includes('artículo'));
-        const colStock = headers.findIndex(h => h.includes('existencia') || h.includes('saldo') || h.includes('stock') || h.includes('cantidad'));
+        // v86: el inventario trae dos códigos (el del proveedor y la referencia interna, ej. HI0106).
+        // Se usa la columna cuyos códigos coinciden con las referencias de las VENTAS; antes se tomaba
+        // la primera columna "código" y las cantidades quedaban en códigos de proveedor (y la referencia real en 0).
+        const refsConVentas = new Set();
+        Object.values(state.productAnalytics.salesByMonth || {}).forEach(mObj => Object.values(mObj || {}).forEach(sv => { if (sv && sv.ref) refsConVentas.add(String(sv.ref).trim().toUpperCase()); }));
+        if (rowsVta && rowsVta.length > 0) {
+          const hv = findHeaderRow(rowsVta, ['vendedor']);
+          const hvH = hv.idx >= 0 ? hv.headers : [];
+          const cRefV = buscarColumnaPachiba(hvH, ['referencia', 'ref', 'codigo', 'código', 'item'], ['cliente', 'vendedor']);
+          if (cRefV >= 0) for (let i = hv.idx + 1; i < rowsVta.length; i++) { const v = String((rowsVta[i] || [])[cRefV] || '').trim().toUpperCase(); if (v) refsConVentas.add(v); }
+        }
+        let colRef = buscarColumnaPachiba(headers, ['referencia', 'ref', 'codigo', 'código', 'item']);
+        let mejorCoincidencias = 0;
+        if (refsConVentas.size > 0) {
+          const nCols = Math.max(0, ...rowsInv.slice(hIdx, hIdx + 50).map(r => (r || []).length));
+          for (let c = 0; c < nCols; c++) {
+            let n = 0;
+            for (let i = hIdx + 1; i < rowsInv.length; i++) {
+              const v = String((rowsInv[i] || [])[c] ?? '').trim().toUpperCase();
+              if (v && refsConVentas.has(v)) n++;
+            }
+            if (n > mejorCoincidencias) { mejorCoincidencias = n; colRef = c; }
+          }
+        }
+        // Solo si la columna elegida coincide con las ventas se ponen en 0 las referencias que no aparecen
+        const columnaRefConfiable = refsConVentas.size === 0 || mejorCoincidencias >= Math.min(20, Math.ceil(refsConVentas.size * 0.1));
+        const colNom = buscarColumnaPachiba(headers, ['nombre', 'descrip', 'articulo', 'artículo', 'producto']);
+        const colStock = buscarColumnaPachiba(headers, ['existencia', 'saldo', 'stock', 'cantidad', 'unidades'], ['minim', 'mínim', 'maxim', 'máxim']);
         const colCosto = headers.findIndex(h => h.includes('costo'));
         const colPrecio = headers.findIndex(h => h.includes('precio') || h.includes('venta'));
         const colEstado = headers.findIndex(h => h.includes('estado'));
@@ -24336,12 +24366,18 @@ function _pachibaFormatoCOP(n) {
           if (colPrecio >= 0 && parseNumberSafe(r[colPrecio]) > 0) item.precio = parseNumberSafe(r[colPrecio]);
           if (colEstado >= 0 && r[colEstado]) item.estado = String(r[colEstado]).trim();
         }
-        if (esInvMasReciente && colStock >= 0 && refsEnInv.size > 0) {
+        if (esInvMasReciente && colStock >= 0 && refsEnInv.size > 0 && columnaRefConfiable) {
           // Lo que no aparece en el inventario más reciente quedó sin existencias
-          Object.values(catalog).forEach(it => {
-            if (it && !refsEnInv.has(it.ref) && (it.stock || 0) !== 0) { it.stock = 0; it.stockPeriodo = monthKey; }
+          Object.keys(catalog).forEach(k => {
+            const it = catalog[k];
+            if (!it || refsEnInv.has(it.ref)) return;
+            // v86: fichas creadas con códigos de proveedor (sin ventas, sin baja rotación y fuera del inventario) se quitan
+            if (refsConVentas.size > 0 && !refsConVentas.has(String(it.ref || k).toUpperCase()) && !it.isBajaRotacion && !(it.totalUnidadesVendidas > 0) && !(it.totalVentasCop > 0)) { delete catalog[k]; return; }
+            if ((it.stock || 0) !== 0) { it.stock = 0; it.stockPeriodo = monthKey; }
           });
           state.productAnalytics.inventarioPeriodo = monthKey;
+        } else if (esInvMasReciente && !columnaRefConfiable && Array.isArray(window.__dhogarAvisosCarga)) {
+          window.__dhogarAvisosCarga.push(`Inventario ${monthKey}: sus códigos casi no coinciden con las referencias de las ventas; revise que el archivo traiga la columna de referencia (ej. HI0106).`);
         }
       }
 
