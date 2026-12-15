@@ -3471,25 +3471,34 @@
 
       // Documentos a escribir: [clave, referencia, datos sin marcas de tiempo]
       const docs = [];
-      invoiceChunks.forEach((chunk, idx) => {
+      // v84: un equipo SIN productos/clientes o SIN facturas nunca vacía lo que ya está en la nube
+      const meta = window.__nubeMeta || {};
+      const sinFacturasLocal = !invoiceChunks.some(c => c.length > 0);
+      const sinAnalyticsLocal = !analyticsFullJson || analyticsFullJson === 'null';
+      const protegerFacturas = sinFacturasLocal && meta.invoicesHay;
+      const protegerAnalytics = sinAnalyticsLocal && meta.analyticsHay;
+      if (!protegerFacturas) invoiceChunks.forEach((chunk, idx) => {
         docs.push([idx === 0 ? 'invoices_state' : `invoices_state_${idx}`, idx === 0 ? INVOICES_DOC_REF : doc(db, "eclioperativo_unified", `invoices_state_${idx}`), { commissionInvoices: chunk }]);
       });
       if (pachibaPayload) docs.push(['pachiba_state', PACHIBA_DOC_REF, { pachibaData: pachibaPayload }]);
-      if (analyticsPayload) docs.push(['analytics_state', ANALYTICS_DOC_REF, { productAnalytics: analyticsPayload }]);
+      // v84: analytics_state (copia recortada para versiones viejas) ya no se escribe: con muchos productos
+      // Firebase la rechaza ("too many index entries") y ese error impedía avisar a los demás equipos.
+      // Productos/Clientes completos van en analytics_full_0..N (texto, sin ese límite).
 
       // Productos/Clientes completos en partes
       const fullStamp = hashTexto(analyticsFullJson);
       const fullParts = [];
       for (let i = 0; i < analyticsFullJson.length; i += ANALYTICS_FULL_CHUNK_CHARS) fullParts.push(analyticsFullJson.slice(i, i + ANALYTICS_FULL_CHUNK_CHARS));
       if (fullParts.length === 0) fullParts.push('null');
-      fullParts.forEach((part, i) => {
+      if (!protegerAnalytics) fullParts.forEach((part, i) => {
         docs.push([`analytics_full_${i}`, doc(db, "eclioperativo_unified", `analytics_full_${i}`), { json: part, _part: i, _total: fullParts.length, _stamp: fullStamp }]);
       });
 
       mainPayload._splitCloudV3 = true;
-      mainPayload._invoiceChunkCount = invoiceChunks.length;
-      mainPayload._analyticsFullChunks = fullParts.length;
-      mainPayload._analyticsFullStamp = fullStamp;
+      mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
+      mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
+      mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
+      mainPayload._appVersion = 'v84';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -3514,6 +3523,11 @@
 
       cambios.forEach(([key, , , hsh]) => { lastWrittenHash[key] = hsh; });
       lastWrittenHash.main_state = mainHash;
+      window.__nubeMeta = {
+        analyticsStamp: mainPayload._analyticsFullStamp, analyticsChunks: mainPayload._analyticsFullChunks,
+        analyticsHay: protegerAnalytics || !sinAnalyticsLocal,
+        invoiceCount: mainPayload._invoiceChunkCount, invoicesHay: protegerFacturas || !sinFacturasLocal
+      };
       marcarPendiente(false);
       updateCloudIndicator(true, "Nube conectada • En vivo", `Sincronizado ${nowIso}`);
     }
@@ -3546,8 +3560,18 @@
       const n = Number(mainData?._analyticsFullChunks) || 0;
       const stamp = mainData?._analyticsFullStamp;
       if (n <= 0 || !stamp) return null;
-      const snaps = await Promise.all(Array.from({ length: n }, (_, i) =>
-        getDoc(doc(db, "eclioperativo_unified", `analytics_full_${i}`)).catch(() => null)));
+      // v84: cada parte se intenta 3 veces (en el celular una parte que falla dejaba Productos/Clientes en blanco)
+      const leerParte = async (i) => {
+        for (let k = 0; k < 3; k++) {
+          try {
+            const sn = await getDoc(doc(db, "eclioperativo_unified", `analytics_full_${i}`));
+            if (sn.exists() && sn.data()._stamp === stamp) return sn;
+          } catch (e) {}
+          await new Promise(r => setTimeout(r, 1500 * (k + 1)));
+        }
+        return null;
+      };
+      const snaps = await Promise.all(Array.from({ length: n }, (_, i) => leerParte(i)));
       let txt = '';
       for (const s of snaps) {
         if (!s || !s.exists() || s.data()._stamp !== stamp) return null; // incompleto: usar el respaldo recortado
@@ -3574,6 +3598,12 @@
       if (full) { merged.productAnalytics = full; traia.analytics = true; }
       else if (aSnap && aSnap.exists() && aSnap.data().productAnalytics) merged.productAnalytics = aSnap.data().productAnalytics;
       Object.defineProperty(merged, '__traia', { value: traia, enumerable: false });
+      // v84: lo que hay en la nube, para no pisarlo con un equipo que no tiene esos datos
+      window.__nubeMeta = {
+        analyticsStamp: mainSnapData?._analyticsFullStamp, analyticsChunks: Number(mainSnapData?._analyticsFullChunks) || 0,
+        analyticsHay: traia.analytics || (!!mainSnapData?._analyticsFullStamp && mainSnapData._analyticsFullStamp !== hashTexto('null')),
+        invoiceCount: Number(mainSnapData?._invoiceChunkCount) || 1, invoicesHay: traia.invoices
+      };
       return merged;
     }
 
@@ -3591,10 +3621,10 @@
         let faltaSubir = false;
         if (traia.invoices || !tieneLocal.invoices) {
           invoiceChunks.forEach((chunk, idx) => { lastWrittenHash[idx === 0 ? 'invoices_state' : `invoices_state_${idx}`] = hashTexto(JSON.stringify({ commissionInvoices: chunk })); });
-        } else faltaSubir = true;
+        } else { faltaSubir = true; Object.keys(lastWrittenHash).filter(k => k.startsWith('invoices_state')).forEach(k => delete lastWrittenHash[k]); }
         if (pachibaPayload) {
           if (traia.pachiba) lastWrittenHash.pachiba_state = hashTexto(JSON.stringify({ pachibaData: pachibaPayload }));
-          else faltaSubir = true;
+          else { faltaSubir = true; delete lastWrittenHash.pachiba_state; }
         }
         if (traia.analytics || !tieneLocal.analytics) {
           if (analyticsPayload) lastWrittenHash.analytics_state = hashTexto(JSON.stringify({ productAnalytics: analyticsPayload }));
@@ -3603,7 +3633,7 @@
           for (let i = 0; i < analyticsFullJson.length; i += ANALYTICS_FULL_CHUNK_CHARS) partes.push(analyticsFullJson.slice(i, i + ANALYTICS_FULL_CHUNK_CHARS));
           if (partes.length === 0) partes.push('null');
           partes.forEach((part, i) => { lastWrittenHash[`analytics_full_${i}`] = hashTexto(JSON.stringify({ json: part, _part: i, _total: partes.length, _stamp: fullStamp })); });
-        } else faltaSubir = true;
+        } else { faltaSubir = true; Object.keys(lastWrittenHash).filter(k => k.startsWith('analytics_')).forEach(k => delete lastWrittenHash[k]); }
         return faltaSubir;
       } catch (e) { console.warn('[v83] sembrarHashesDesdeNube', e); return false; }
     }
@@ -3679,7 +3709,14 @@
             isApplyingRemote = false;
           }
           // v83: lo que llegó de la nube no se vuelve a escribir desde este equipo
-          if (window.__getLocalStateForCloud) sembrarHashesDesdeNube(window.__getLocalStateForCloud(), merged.__traia || {});
+          if (window.__getLocalStateForCloud && sembrarHashesDesdeNube(window.__getLocalStateForCloud(), merged.__traia || {})) {
+            // v84: otro equipo dejó la nube sin datos que este equipo sí tiene: se vuelven a subir
+            setTimeout(() => {
+              window.__lastLocalMutationTs = Date.now();
+              writeSplitStateToCloud(window.__getLocalStateForCloud()).then(() => console.info('[v84] Datos que faltaban en la nube: subidos de nuevo.'))
+                .catch(e => { console.error('[v84] No se pudieron volver a subir:', e); marcarPendiente(true); });
+            }, 3000);
+          }
           updateCloudIndicator(true, "Nube conectada • En vivo");
         }, (err) => {
           console.error("Snapshot error:", err);
@@ -23026,7 +23063,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v83';
+    const DHOGAR_VERSION = 'v84';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
