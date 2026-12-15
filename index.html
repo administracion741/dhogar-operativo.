@@ -33,6 +33,7 @@
       100% { transform: scale(1.2); opacity: 0; }
     }
   </style>
+<style id="dhogar-v88">body.dh-solo-propio [data-solo-gestion]{display:none !important;}</style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -1084,10 +1085,10 @@
             <span id="commReadOnlyBadge" class="hidden bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs font-bold px-3 py-1.5 rounded-lg">
               <i class="fa-solid fa-eye mr-1"></i> Modo Consulta y Análisis (Solo lectura)
             </span>
-            <button id="commFolderMonthBtn" onclick="triggerCargarCarpetaAnual()" class="bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-lg shadow transition" title="Selecciona la carpeta del mes (o del año) y extrae automáticamente recaudos, indicadores, inventario y clientes">
+            <button data-solo-gestion id="commFolderMonthBtn" onclick="triggerCargarCarpetaAnual()" class="bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-lg shadow transition" title="Selecciona la carpeta del mes (o del año) y extrae automáticamente recaudos, indicadores, inventario y clientes">
               <i class="fa-solid fa-folder-open mr-1"></i> Cargar Carpeta Mes/Año
             </button>
-            <button id="commFreezeBackwardBtn" onclick="freezeCommissionBatchesBackward()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-lg shadow transition" title="Congela desde el corte seleccionado hacia atrás para que los cambios de porcentaje o días límite no alteren meses anteriores">
+            <button data-solo-gestion id="commFreezeBackwardBtn" onclick="freezeCommissionBatchesBackward()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-lg shadow transition" title="Congela desde el corte seleccionado hacia atrás para que los cambios de porcentaje o días límite no alteren meses anteriores">
               <i class="fa-solid fa-lock mr-1"></i> Congelar Hacia Atrás
             </button>
             <button id="commRecalcBtn" onclick="recalculateAllPendingCommissions(true)" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 text-xs font-bold px-3.5 py-2 rounded-lg shadow transition" title="Recalcula únicamente las facturas pendientes de lotes abiertos sin tocar lo congelado ni lo ya pagado">
@@ -1265,13 +1266,13 @@
               </div>
             </div>
 
-            <button id="btnDejarQEnBlanco" onclick="dejarTrimestreEnBlanco()" class="px-3.5 py-2 bg-rose-500 hover:bg-rose-400 text-white rounded-2xl text-xs font-black shadow-sm transition flex items-center gap-1.5" title="Deja en blanco (0) el trimestre seleccionado y sus 3 meses para volver a cargarlos desde cero">
+            <button data-solo-gestion id="btnDejarQEnBlanco" onclick="dejarTrimestreEnBlanco()" class="px-3.5 py-2 bg-rose-500 hover:bg-rose-400 text-white rounded-2xl text-xs font-black shadow-sm transition flex items-center gap-1.5" title="Deja en blanco (0) el trimestre seleccionado y sus 3 meses para volver a cargarlos desde cero">
               <i class="fa-solid fa-eraser"></i>
               <span>Dejar Q en Blanco</span>
             </button>
             
 
-            <button onclick="restaurarTrimestresOficialesCerrados(true)" class="px-3.5 py-2 bg-indigo-500/30 hover:bg-indigo-500/50 text-indigo-100 border border-indigo-300/40 rounded-2xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5" title="Garantiza los valores oficiales cerrados de Q1, Q2 y Q3 ($6.150.462 Alberto Duque)">
+            <button data-solo-gestion onclick="restaurarTrimestresOficialesCerrados(true)" class="px-3.5 py-2 bg-indigo-500/30 hover:bg-indigo-500/50 text-indigo-100 border border-indigo-300/40 rounded-2xl text-xs font-extrabold shadow-sm transition flex items-center gap-1.5" title="Garantiza los valores oficiales cerrados de Q1, Q2 y Q3 ($6.150.462 Alberto Duque)">
               <i class="fa-solid fa-lock text-amber-300"></i>
               <span>Cierre Q1–Q4 Oficial</span>
             </button>
@@ -1280,13 +1281,13 @@
               <i class="fa-solid fa-sliders"></i>
               <span>Metas y Cuotas</span>
             </button>
-            <button onclick="switchTab('manuales')" class="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-2xl text-xs font-black shadow-sm transition flex items-center gap-1.5">
+            <button data-solo-gestion onclick="switchTab('manuales')" class="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-2xl text-xs font-black shadow-sm transition flex items-center gap-1.5">
               <i class="fa-solid fa-pen-to-square"></i><span>Datos Manuales</span>
             </button>
-            <button onclick="switchTab('reglas')" class="px-3.5 py-2 bg-rose-400 hover:bg-rose-300 text-slate-950 rounded-2xl text-xs font-black shadow-sm transition flex items-center gap-1.5">
+            <button data-solo-gestion onclick="switchTab('reglas')" class="px-3.5 py-2 bg-rose-400 hover:bg-rose-300 text-slate-950 rounded-2xl text-xs font-black shadow-sm transition flex items-center gap-1.5">
               <i class="fa-solid fa-scale-balanced"></i><span>Reglas y Metas</span>
             </button>
-            <button onclick="switchTab('comparar')" class="px-3.5 py-2 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-2xl text-xs font-black shadow-sm transition flex items-center gap-1.5">
+            <button data-solo-gestion onclick="switchTab('comparar')" class="px-3.5 py-2 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-2xl text-xs font-black shadow-sm transition flex items-center gap-1.5">
               <i class="fa-solid fa-code-compare"></i><span>Comparar con Anterior</span>
             </button>
 
@@ -4082,6 +4083,8 @@
     function getRestrictedVendorName(userObj = currentUser) {
       if (!userObj || userObj.role === 'admin') return null;
       if (hasPerm('commissions_edit', userObj)) return null;
+      const autoAsesor = asesorPropioAutoV88(userObj);
+      if (autoAsesor) return autoAsesor;
       if (hasPerm('commissions_own_only', userObj) || userObj.role === 'vendor') {
         const linked = normalizeVendorName(userObj.linkedVendor || userObj.name);
         return linked || normalizeVendorName(userObj.name);
@@ -4093,7 +4096,31 @@
       if (!userObj) return false;
       if (userObj.role === 'admin') return true;
       const perms = userObj.permissions || getDefaultPermissions(userObj.role || 'employee');
-      return Boolean(perms[permKey]);
+      if (perms[permKey]) return true;
+      // v88: un colaborador que aparece como asesor en los informes ve SU propio rendimiento
+      // (dashboard, comisiones e indicadores solo de él), aunque su usuario no sea de rol vendedor.
+      if (PERMISOS_MI_RENDIMIENTO_V88[permKey] && asesorPropioAutoV88(userObj)) return true;
+      return false;
+    }
+
+    const PERMISOS_MI_RENDIMIENTO_V88 = { commissions_view: true, commissions_own_only: true, indicadores_view: true };
+    function nombresAsesoresConDatosV88() {
+      const set = new Set();
+      try {
+        Object.values(typeof BASE_DATOS_PACHIBA !== 'undefined' ? BASE_DATOS_PACHIBA : {}).forEach(p => (p && Array.isArray(p.asesores) ? p.asesores : []).forEach(a => set.add(normalizeVendorName(a && a.nombre))));
+      } catch (e) {}
+      Object.keys(state.commissionVendors || {}).forEach(v => set.add(normalizeVendorName(v)));
+      ['', 'BODEGA', 'SIN ASIGNAR', 'VENDEDOR INATIVO', 'VENDEDOR INACTIVO'].forEach(v => set.delete(v));
+      return set;
+    }
+    function asesorPropioAutoV88(userObj) {
+      if (!userObj || userObj.role === 'admin') return null;
+      const perms = userObj.permissions || getDefaultPermissions(userObj.role || 'employee');
+      // Quien ya tiene permisos comerciales (gerencia, vendedores) sigue igual que antes.
+      if (perms.commissions_view || perms.commissions_edit || perms.commissions_own_only || perms.indicadores_view || perms.indicadores_edit) return null;
+      const asesores = nombresAsesoresConDatosV88();
+      const candidatos = [userObj.linkedVendor, userObj.name].map(normalizeVendorName).filter(Boolean);
+      return candidatos.find(c => asesores.has(c)) || null;
     }
 
 
@@ -4324,6 +4351,7 @@
         const refreshed = getScheduleUsers().find(u => u.id === currentUser.id);
         if (refreshed) currentUser = refreshed;
         if (currentUser.role === 'admin') populateUserSelectors();
+        try { aplicarModoMiRendimientoV88(currentUser); } catch (e) { console.warn('modo mi rendimiento', e); }
         updateBadges();
         renderTodos();
         renderTasks();
@@ -4338,6 +4366,21 @@
         }
       }
     };
+
+    // v88: el modo "solo mi rendimiento" oculta botones de gestión y muestra las pestañas comerciales,
+    // también cuando los datos de la nube llegan después del ingreso.
+    function aplicarModoMiRendimientoV88(user = currentUser) {
+      if (!user) return;
+      const propio = getRestrictedVendorName(user);
+      document.body.classList.toggle('dh-solo-propio', !!propio);
+      const canSeeCommissions = hasPerm('commissions_view', user) || hasPerm('commissions_edit', user) || hasPerm('commissions_own_only', user);
+      const canSeeIndicadores = hasPerm('indicadores_view', user) || hasPerm('indicadores_edit', user);
+      const show = (id, ok) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !ok); };
+      show('tab-commissions', canSeeCommissions);
+      show('tab-indicadores', canSeeIndicadores);
+      show('tab-productos', canSeeIndicadores || canSeeCommissions);
+      show('tab-clientes', canSeeIndicadores || canSeeCommissions);
+    }
 
     function handleLogin(e) {
       e.preventDefault();
@@ -4426,6 +4469,7 @@
       document.getElementById('tab-calendar').classList.toggle('hidden', !hasPerm('calendar', user));
       document.getElementById('tab-manual').classList.toggle('hidden', !hasPerm('manual', user));
       document.getElementById('tab-analytics').classList.toggle('hidden', !hasPerm('analytics', user));
+      aplicarModoMiRendimientoV88(user);
 
       if (canSeeOvertime) {
         document.getElementById('otMonthlyDivisor').value = state.overtimeSettings.monthlyDivisor || 210;
@@ -5332,7 +5376,7 @@
                   <i class="fa-solid fa-user-check text-indigo-600 mr-1.5"></i>Ficha Detallada: ${activeVendorFilter}
                   <span class="ml-2 text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">${rule.rate}% • Plazo ≤ ${rule.maxDays} días • Ajuste: ${rule.includeAdjustments ? 'Sí' : 'No'}</span>
                 </div>
-                <button onclick="document.getElementById('commFilterVendor').value='ALL'; renderCommissionsView();" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline">
+                <button data-solo-gestion onclick="document.getElementById('commFilterVendor').value='ALL'; renderCommissionsView();" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline">
                   Ver todos los vendedores
                 </button>
               </div>
@@ -23222,7 +23266,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v87';
+    const DHOGAR_VERSION = 'v88';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
