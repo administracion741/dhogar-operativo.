@@ -3630,7 +3630,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v91';
+      mainPayload._appVersion = 'v92';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -23462,7 +23462,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v91';
+    const DHOGAR_VERSION = 'v92';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -26671,7 +26671,7 @@ function _pachibaFormatoCOP(n) {
     const VIS_ESTADOS = [['Cliente potencial', '#f2b01e'], ['Cliente interesado', '#3b6fd8'], ['Ya realizó compra', '#22b573']];
     const VIS_LLAMADA_OPC = ['OK', 'No contesta', 'Número errado', 'No interesado'];
     const VIS_MESES = { '01': 'Enero', '02': 'Febrero', '03': 'Marzo', '04': 'Abril', '05': 'Mayo', '06': 'Junio', '07': 'Julio', '08': 'Agosto', '09': 'Septiembre', '10': 'Octubre', '11': 'Noviembre', '12': 'Diciembre' };
-    const VIS = { visitas: {}, pend: {}, cargadoNube: false, escuchando: false, subiendo: false, error: '', tab: 'nueva', editId: null, gps: '', mes: '', vend: '', estado: '', buscar: '', llMes: '', llFiltro: 'pendientes', llVend: '' };
+    const VIS = { visitas: {}, pend: {}, cargadoNube: false, escuchando: false, subiendo: false, error: '', tab: 'nueva', editId: null, gps: '', mes: 'todos', llam: '', vend: '', estado: '', buscar: '', llMes: '', llFiltro: 'pendientes', llVend: '' };
 
     function visEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function visHoy() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -26721,10 +26721,7 @@ function _pachibaFormatoCOP(n) {
       return Array.from(set).filter(Boolean).sort();
     }
     function visVisibles() {
-      const todas = Object.values(VIS.visitas);
-      if (visVeTodo()) return todas;
-      const yo = visMiVendedor();
-      return todas.filter(v => visNorm(v.vendedor) === yo);
+      return visVeTodo() ? Object.values(VIS.visitas) : [];
     }
 
     // ---------- Nube ----------
@@ -26835,7 +26832,9 @@ function _pachibaFormatoCOP(n) {
       if (!root || !currentUser) return;
       visIniciarNube();
       const gestor = visEsGestor();
-      const tabs = [['nueva', 'fa-plus', VIS.editId ? 'Editar visita' : 'Nueva visita'], ['lista', 'fa-list', 'Visitas']];
+      // v92: el vendedor solo registra; ver visitas es de gerencia y gestores; llamadas solo gestores
+      const tabs = [['nueva', 'fa-plus', VIS.editId ? 'Editar visita' : 'Nueva visita']];
+      if (visVeTodo()) tabs.push(['lista', 'fa-list', 'Visitas']);
       if (gestor) tabs.push(['llamadas', 'fa-phone', 'Llamadas'], ['resumen', 'fa-chart-simple', 'Resumen e Indicadores']);
       if (!tabs.some(t => t[0] === VIS.tab)) VIS.tab = 'nueva';
       let h = `<div class="vz-top"><div class="vz-tabs">` +
@@ -26940,8 +26939,7 @@ function _pachibaFormatoCOP(n) {
     function visEditar(id) { if (!visPuedeEditar(VIS.visitas[id])) return; VIS.editId = id; VIS.tab = 'nueva'; renderVisitasView(); window.scrollTo({ top: 0 }); }
     function visPuedeEditar(v) {
       if (!v || !currentUser) return false;
-      if (visEsGestor()) return true;
-      return visNorm(v.vendedor) === visMiVendedor() && !v.llamada && !v.yaCliente;
+      return visEsGestor();
     }
 
     function visGuardarForm() {
@@ -27009,8 +27007,8 @@ function _pachibaFormatoCOP(n) {
       const ymAnt = visYMAnterior(ym);
       lista.forEach(v => {
         const n = visNorm(v.vendedor) || 'SIN VENDEDOR';
-        const o = r[n] = r[n] || { vis: 0, si: 0, comp: 0, llAnt: 0, okAnt: 0 };
-        if (visYM(v) === ym) { o.vis++; if (String(v.yaCliente).toUpperCase() === 'SI') o.si++; if (v.estado === 'Ya realizó compra') o.comp++; }
+        const o = r[n] = r[n] || { vis: 0, si: 0, comp: 0, llAnt: 0, okAnt: 0, ll: 0, ok: 0 };
+        if (visYM(v) === ym) { o.vis++; if (v.llamada) o.ll++; if (String(v.llamada).toUpperCase() === 'OK') o.ok++; if (String(v.yaCliente).toUpperCase() === 'SI') o.si++; if (v.estado === 'Ya realizó compra') o.comp++; }
         if (visYM(v) === ymAnt) { o.llAnt++; if (String(v.llamada).toUpperCase() === 'OK') o.okAnt++; }
       });
       return r;
@@ -27022,6 +27020,10 @@ function _pachibaFormatoCOP(n) {
       let lista = todas.filter(v => VIS.mes === 'todos' || visYM(v) === VIS.mes);
       if (VIS.vend) lista = lista.filter(v => visNorm(v.vendedor) === VIS.vend);
       if (VIS.estado) lista = lista.filter(v => v.estado === VIS.estado);
+      if (VIS.llam === 'ok') lista = lista.filter(v => String(v.llamada).toUpperCase() === 'OK');
+      else if (VIS.llam === 'otra') lista = lista.filter(v => v.llamada && String(v.llamada).toUpperCase() !== 'OK');
+      else if (VIS.llam === 'sin') lista = lista.filter(v => !v.llamada);
+      else if (VIS.llam === 'si') lista = lista.filter(v => v.yaCliente === 'SI');
       const q = VIS.buscar.trim().toUpperCase();
       if (q) lista = lista.filter(v => [v.negocio, v.contacto, v.telefono, v.direccion, v.tipoNegocio].some(x => String(x || '').toUpperCase().includes(q)));
       lista.sort((a, b) => (String(b.fecha) + String(b.horaLlegada)).localeCompare(String(a.fecha) + String(a.horaLlegada)));
@@ -27033,6 +27035,7 @@ function _pachibaFormatoCOP(n) {
         <select class="vz-in" onchange="VIS.mes=this.value;renderVisitasView()"><option value="todos" ${VIS.mes === 'todos' ? 'selected' : ''}>Todos los meses</option>${meses.map(m => `<option value="${m}" ${m === VIS.mes ? 'selected' : ''}>${visMesTxt(m)}</option>`).join('')}</select>
         ${veTodo ? `<select class="vz-in" onchange="VIS.vend=this.value;renderVisitasView()"><option value="">Todos los vendedores</option>${visListaVendedores().map(n => `<option ${n === VIS.vend ? 'selected' : ''}>${visEsc(n)}</option>`).join('')}</select>` : ''}
         <select class="vz-in" onchange="VIS.estado=this.value;renderVisitasView()"><option value="">Todos los estados</option>${VIS_ESTADOS.map(([t]) => `<option ${t === VIS.estado ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <select class="vz-in" onchange="VIS.llam=this.value;renderVisitasView()">${[['', 'Llamadas: todas'], ['ok', 'Llamadas OK'], ['otra', 'Llamadas sin éxito (no contesta…)'], ['sin', 'Sin llamar'], ['si', 'Ya es cliente: SI']].map(([k, t]) => `<option value="${k}" ${k === VIS.llam ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <input class="vz-in" placeholder="Buscar negocio, contacto, teléfono…" value="${visEsc(VIS.buscar)}" onchange="VIS.buscar=this.value;renderVisitasView()">
         <button type="button" class="vz-btn-soft" onclick="visExportarExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button>
       </div>`;
@@ -27044,11 +27047,12 @@ function _pachibaFormatoCOP(n) {
             const pct = meta ? Math.min(100, Math.round(o.vis / meta * 100)) : 0;
             return `<div class="vz-kpi"><div class="vz-kpi-n">${visEsc(n)}</div><div class="vz-kpi-v">${o.vis}${meta ? `<small> / ${meta} visitas</small>` : '<small> visitas</small>'}</div>
               ${meta ? `<div class="vz-bar"><span style="width:${pct}%"></span></div>` : ''}
-              <div class="vz-kpi-d">Clientes SI (llamada): <b>${o.si}</b> · Dicen que compró: ${o.comp}</div></div>`;
+              <div class="vz-kpi-d">Llamadas: <b>${o.ok} OK</b> de ${o.vis} visitas (${o.ll} llamadas hechas, ${o.vis - o.ll} sin llamar)</div><div class="vz-kpi-d">Clientes SI (llamada): <b>${o.si}</b> · Dicen que compró: ${o.comp}</div></div>`;
           }).join('') + `</div>`;
         }
       }
-      h += `<div class="vz-mini">${lista.length} visita(s)</div>`;
+      const nOk = lista.filter(v => String(v.llamada).toUpperCase() === 'OK').length, nLl = lista.filter(v => v.llamada).length;
+      h += `<div class="vz-mini"><b>${lista.length}</b> visita(s) · <b>${nOk}</b> llamadas OK · ${nLl - nOk} llamadas sin éxito · ${lista.length - nLl} sin llamar · ${lista.filter(v => v.yaCliente === 'SI').length} ya son clientes</div>`;
       if (!lista.length) h += `<div class="vz-card vz-vacio">No hay visitas con estos filtros.${!VIS.cargadoNube ? ' Conectando con la nube…' : ''}</div>`;
       h += `<div class="vz-lista">` + lista.slice(0, 300).map(v => {
         const col = (VIS_ESTADOS.find(e => e[0] === v.estado) || ['', '#94a3b8'])[1];
