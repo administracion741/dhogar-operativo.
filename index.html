@@ -3498,7 +3498,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v84';
+      mainPayload._appVersion = 'v85';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -21737,8 +21737,14 @@ function _pachibaFormatoCOP(n) {
     }
 
     function detectarAnioDesdeRuta(relPath) {
-      const m = String(relPath || '').match(/\b(202[4-9]|203[0-5])\b/);
-      return m ? m[1] : (document.getElementById('liqIndAnio')?.value || '2026');
+      // v85: el año se busca primero en el nombre del archivo y luego de la carpeta más interna a la raíz
+      // (así "2026/Enero 2027/inventario.xlsx" es 2027 y no 2026)
+      const parts = String(relPath || '').split('/').filter(Boolean).reverse();
+      for (const part of parts) {
+        const m = part.match(/(?:^|[^0-9])(202[4-9]|203[0-5])(?![0-9])/);
+        if (m) return m[1];
+      }
+      return (document.getElementById('liqIndAnio')?.value || '2026');
     }
 
     function clasificarArchivoMensual(fileName, relPath = '') {
@@ -21787,16 +21793,36 @@ function _pachibaFormatoCOP(n) {
         let anioDetectado = '2026';
         let rootFolderName = '';
 
-        excelFiles.forEach(file => {
+        // v85: cada archivo con su propio año. El año principal (el que más archivos trae) liquida Indicadores;
+        // los archivos de otro año (ej: carpeta "Enero 2027" dentro de la del 2026) solo actualizan Productos y Clientes.
+        const conteoAnios = {};
+        const infoArchivos = excelFiles.map(file => {
           const rel = file.webkitRelativePath || file.name;
+          const tipo = clasificarArchivoMensual(file.name, rel);
+          const mes = tipo ? detectarMesDesdeRutaOArchivo(rel, file.name) : null;
+          const anio = detectarAnioDesdeRuta(rel);
+          if (tipo && mes) conteoAnios[anio] = (conteoAnios[anio] || 0) + 1;
+          return { file, rel, tipo, mes, anio };
+        });
+        const aniosOrden = Object.keys(conteoAnios).sort((a, b) => (conteoAnios[b] - conteoAnios[a]) || a.localeCompare(b));
+        if (aniosOrden.length > 0) anioDetectado = aniosOrden[0];
+        else if (infoArchivos.length > 0) anioDetectado = infoArchivos[0].anio || anioDetectado;
+        const otrosAnios = {}; // { 'AAAA-MM': { anio, mes, inventario, ventasFiles: [] } }
+
+        infoArchivos.forEach(({ file, rel, tipo, mes: mesInfo, anio: anioArchivo }) => {
           if (!rootFolderName && rel.includes('/')) {
             rootFolderName = rel.split('/')[0] || '';
           }
-          anioDetectado = detectarAnioDesdeRuta(rel) || anioDetectado;
-          const tipo = clasificarArchivoMensual(file.name, rel);
           if (!tipo) return;
 
-          const mesCode = detectarMesDesdeRutaOArchivo(rel, file.name);
+          const mesCode = mesInfo;
+          if (mesCode && anioArchivo !== anioDetectado) {
+            const k = `${anioArchivo}-${mesCode}`;
+            if (!otrosAnios[k]) otrosAnios[k] = { anio: anioArchivo, mes: mesCode, inventario: null, ventasFiles: [] };
+            if (tipo === 'inventario') otrosAnios[k].inventario = file;
+            if (tipo === 'ventas') otrosAnios[k].ventasFiles.push(file);
+            return;
+          }
           if (!mesCode) {
             if (tipo === 'clientesNuevos') globalClientesNuevosFile = file;
             if (unclassifiedLists[tipo]) unclassifiedLists[tipo].push(file);
@@ -21853,7 +21879,31 @@ function _pachibaFormatoCOP(n) {
           parsedClientesGlobal = await parseClientesNuevosWorkbook(globalClientesNuevosFile);
         }
 
+        // v85: archivos de otro año: solo Productos y Clientes (inventario y ventas), sin tocar Indicadores ni Comisiones
+        const clavesOtrosAnios = Object.keys(otrosAnios).sort();
+        for (const k of clavesOtrosAnios) {
+          const o = otrosAnios[k];
+          if (pTitle) pTitle.textContent = `Actualizando Productos con ${o.mes}/${o.anio}...`;
+          const rowsInvO = o.inventario ? await readExcelOrHtmlToRows(o.inventario) : [];
+          const arrsVtaO = await Promise.all(o.ventasFiles.map(f => readExcelOrHtmlToRows(f)));
+          for (let i = 0; i < Math.max(1, arrsVtaO.length); i++) {
+            actualizarInteligenciaProductosDesdeFilas(o.mes, o.anio, arrsVtaO[i] || [], i === 0 ? rowsInvO : [], []);
+          }
+          if (Array.isArray(window.__dhogarAvisosCarga)) {
+            window.__dhogarAvisosCarga.push(`${o.mes}/${o.anio}: es de otro año (${o.anio}); ${o.inventario ? 'su inventario actualizó las existencias de Productos' : 'sus ventas actualizaron Productos y Clientes'}, pero NO se recalcularon Indicadores ni Comisiones.`);
+          }
+        }
+
         const mesesOrdenados = Object.keys(byMonth).sort();
+        if (mesesOrdenados.length === 0 && clavesOtrosAnios.length > 0) {
+          saveState();
+          renderProductosInteligenciaView();
+          renderClientesInteligenciaView();
+          renderDashboardView();
+          if (banner) banner.classList.add('hidden');
+          triggerReminder('✅ Productos actualizados', `Existencias y ventas de ${clavesOtrosAnios.join(', ')} cargadas en Productos y Clientes.`);
+          return true;
+        }
         if (mesesOrdenados.length === 0) {
           alert('No se encontraron archivos reconocidos (Ventas, Inventario, Recaudos/Cartera o Baja Rotación) dentro de la carpeta seleccionada.');
           if (banner) banner.classList.add('hidden');
@@ -23063,7 +23113,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v84';
+    const DHOGAR_VERSION = 'v85';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -23552,7 +23602,7 @@ function _pachibaFormatoCOP(n) {
       // Avisos
       const avisos = [];
       if (an.anios.length > 1) {
-        avisos.push(['amber', `La selección mezcla varios años (${an.anios.join(', ')}). Se recomienda cargar un año a la vez.`]);
+        avisos.push(['amber', `La selección mezcla varios años (${an.anios.join(', ')}). Los meses del año con más archivos liquidan Indicadores; los de otro año solo actualizan existencias y ventas en Productos y Clientes.`]);
       }
       if (sinMes.length > 0) {
         const soloVentas = sinMes.every(i => i.tipo === 'ventas');
@@ -24259,6 +24309,11 @@ function _pachibaFormatoCOP(n) {
         const colCosto = headers.findIndex(h => h.includes('costo'));
         const colPrecio = headers.findIndex(h => h.includes('precio') || h.includes('venta'));
         const colEstado = headers.findIndex(h => h.includes('estado'));
+        // v85: las existencias se toman del inventario MÁS RECIENTE (año-mes), sin importar el orden de carga.
+        // Un inventario más viejo (ej: diciembre cargado después de enero) no pisa las cantidades.
+        const periodoActualInv = state.productAnalytics.inventarioPeriodo || '';
+        const esInvMasReciente = !periodoActualInv || monthKey >= periodoActualInv;
+        const refsEnInv = new Set();
 
         for (let i = hIdx + 1; i < rowsInv.length; i++) {
           const r = rowsInv[i];
@@ -24274,10 +24329,19 @@ function _pachibaFormatoCOP(n) {
           }
           const item = catalog[ref];
           if (colNom >= 0 && r[colNom]) item.nombre = String(r[colNom]).trim();
-          if (colStock >= 0) item.stock = parseNumberSafe(r[colStock]);
+          refsEnInv.add(ref);
+          if (!esInvMasReciente) continue; // inventario viejo: no cambia nombre, cantidad, costo ni precio
+          if (colStock >= 0) { item.stock = parseNumberSafe(r[colStock]); item.stockPeriodo = monthKey; }
           if (colCosto >= 0 && parseNumberSafe(r[colCosto]) > 0) item.costo = parseNumberSafe(r[colCosto]);
           if (colPrecio >= 0 && parseNumberSafe(r[colPrecio]) > 0) item.precio = parseNumberSafe(r[colPrecio]);
           if (colEstado >= 0 && r[colEstado]) item.estado = String(r[colEstado]).trim();
+        }
+        if (esInvMasReciente && colStock >= 0 && refsEnInv.size > 0) {
+          // Lo que no aparece en el inventario más reciente quedó sin existencias
+          Object.values(catalog).forEach(it => {
+            if (it && !refsEnInv.has(it.ref) && (it.stock || 0) !== 0) { it.stock = 0; it.stockPeriodo = monthKey; }
+          });
+          state.productAnalytics.inventarioPeriodo = monthKey;
         }
       }
 
@@ -24669,7 +24733,7 @@ function _pachibaFormatoCOP(n) {
       if (badgeUpd) {
         const totalRefs = Object.keys(pa.catalog || {}).length;
         badgeUpd.textContent = totalRefs > 0
-          ? `${totalRefs} referencias en catálogo • Actualizado: ${pa.lastUpdated || 'Hoy'}`
+          ? `${totalRefs} referencias en catálogo • Actualizado: ${pa.lastUpdated || 'Hoy'}${pa.inventarioPeriodo ? ` • Existencias del inventario ${pa.inventarioPeriodo}` : ''}`
           : 'Carga tu Listado de Ventas e Inventario para iniciar';
       }
 
