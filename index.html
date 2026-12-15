@@ -111,6 +111,32 @@
     .vz-gris { color:#cbd5e1; }
     @media (max-width:640px) { .vz-lista { grid-template-columns:1fr; } .vz-in { font-size:16px; } }
   </style>
+<style id="cn93-css">
+.cn93-wrap{background:#fff;border:1px solid #e2e8f0;border-radius:24px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.cn93-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
+.cn93-tit{font-weight:900;font-size:16px;color:#0f172a}.cn93-sub{font-size:11px;color:#64748b}
+.cn93-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.cn93-card{border:1px solid #e2e8f0;border-radius:18px;padding:14px;background:#f8fafc}
+.cn93-vis{background:#f0fdf4;border-color:#bbf7d0}
+.cn93-lbl{font-size:10px;font-weight:800;text-transform:uppercase;color:#475569;letter-spacing:.03em}
+.cn93-fila{display:flex;align-items:flex-end;gap:18px;margin:8px 0;flex-wrap:wrap}
+.cn93-num{font-size:30px;font-weight:900;color:#0f172a;line-height:1}.cn93-cap{font-size:11px;color:#64748b;font-weight:600}
+.cn93-flecha{font-size:22px;color:#94a3b8;padding-bottom:12px}
+.cn93-verde{color:#047857}.cn93-azul{color:#1d4ed8}.cn93-pct{color:#7c3aed}
+.cn93-nota{font-size:11px;color:#64748b;margin-top:6px}
+.cn93-tab{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;background:#fff;border-radius:10px;overflow:hidden}
+.cn93-tab th{background:#0f172a;color:#fff;font-size:10px;text-transform:uppercase;padding:6px 8px;text-align:left}
+.cn93-tab td{padding:6px 8px;border-top:1px solid #e2e8f0}.cn93-tab tbody tr:hover{background:#fffbeb}
+.cn93-vacio{color:#94a3b8;text-align:center}
+.cn93-barras{display:flex;gap:6px;align-items:flex-end;height:130px;margin-top:8px}
+.cn93-bar{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0}
+.cn93-bar-n{font-size:11px;font-weight:800;color:#1e293b}.cn93-bar-m{font-size:10px;color:#64748b}
+.cn93-bar-c{flex:1;width:100%;display:flex;align-items:flex-end;background:#e2e8f0;border-radius:6px;overflow:hidden;margin:2px 0}
+.cn93-bar-c i{display:block;width:100%;background:#3b82f6;border-radius:6px}
+.cn93-bar-sel .cn93-bar-c i{background:#f59e0b}.cn93-bar-sel .cn93-bar-m{font-weight:900;color:#0f172a}
+.cn93-btn{margin-top:10px;background:#1d4ed8;color:#fff;border:0;border-radius:12px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer}
+.cn93-lista{margin-top:14px;overflow-x:auto}
+</style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -2530,6 +2556,9 @@
         <!-- KPIs de Clientes -->
         <div id="cliKpisContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
 
+        <!-- v93: Clientes nuevos del año y visitas que se volvieron clientes -->
+        <div id="cliNuevosPanelV93"></div>
+
         <!-- Top 3 Podio Visual de Clientes VIP -->
         <div id="cliPodioTop3Grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
 
@@ -3630,7 +3659,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v92';
+      mainPayload._appVersion = 'v93';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -23462,7 +23491,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v92';
+    const DHOGAR_VERSION = 'v93';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -24370,6 +24399,7 @@ function _pachibaFormatoCOP(n) {
         selAsesor.value = (prevA === 'ALL' || asesoresArr.includes(prevA)) ? prevA : 'ALL';
       }
 
+      try { if (typeof renderClientesNuevosV93 === 'function') renderClientesNuevosV93(); } catch (e) { console.warn('clientes nuevos v93', e); }
       const clientes = obtenerClientesAnalizados();
       const badge = document.getElementById('cliPeriodoLabelBadge');
       if (badge) {
@@ -27303,6 +27333,175 @@ function _pachibaFormatoCOP(n) {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), 'Visitas');
       XLSX.writeFile(wb, `Visitas ${VIS.mes && VIS.mes !== 'todos' ? visMesTxt(VIS.mes) : 'todas'}.xlsx`);
     }
+    // ---------- v93: Clientes nuevos del año + visitas que se volvieron clientes (módulo Clientes) ----------
+    // Solo lee datos (clientsByMonth, commissionInvoices, VIS.visitas). No guarda nada.
+    const CN93 = { verLista: false };
+    function cn93MesTxt(ym) {
+      const n = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+      const [y, m] = String(ym).split('-'); return `${n[Number(m) - 1] || m} ${y}`;
+    }
+    function cn93Esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function cn93MismoAsesor(a, b) {
+      if (!a || !b) return false;
+      try { if (normalizeVendorName(a) === normalizeVendorName(b)) return true; } catch (e) {}
+      try { if (visNorm(a) && visNorm(a) === visNorm(b)) return true; } catch (e) {}
+      return String(a).trim().toUpperCase() === String(b).trim().toUpperCase();
+    }
+    // Primera compra de cada cliente en todo lo cargado (ventas por mes + facturas de meses sin Excel de ventas)
+    function cn93PrimerasCompras() {
+      const cbm = (state.productAnalytics || {}).clientsByMonth || {};
+      const first = {};
+      const meses = new Set();
+      const reg = (key, ym, fecha, asesores) => {
+        if (!key || key === 'SIN CLIENTE' || key === 'NAN') return;
+        const f = String(fecha || '').slice(0, 10);
+        const fOk = /^\d{4}-\d{2}-\d{2}$/.test(f) && f.slice(0, 7) === ym ? f : `${ym}-01`;
+        const cur = first[key];
+        if (!cur || ym < cur.ym || (ym === cur.ym && fOk < cur.fecha)) {
+          first[key] = { cliente: key, ym, fecha: fOk, asesores: asesores.slice() };
+        } else if (ym === cur.ym) {
+          asesores.forEach(a => { if (!cur.asesores.includes(a)) cur.asesores.push(a); });
+          if (fOk < cur.fecha) cur.fecha = fOk;
+        }
+      };
+      Object.keys(cbm).forEach(ym => {
+        if (!/^\d{4}-\d{2}$/.test(ym)) return;
+        meses.add(ym);
+        Object.values(cbm[ym] || {}).forEach(c => {
+          const key = normalizeClientKey(c.cliente);
+          let fecha = '';
+          (c.detalleFacturas || []).forEach(d => { const f = String(d.fecha || '').slice(0, 10); if (f && (!fecha || f < fecha)) fecha = f; });
+          const ases = Object.keys(c.porAsesor || {}).filter(v => (c.porAsesor[v] || 0) > 0);
+          if (!ases.length && c.asesorPrincipal) ases.push(c.asesorPrincipal);
+          reg(key, ym, fecha, ases);
+        });
+      });
+      const indexados = new Set(meses);
+      (state.commissionInvoices || []).forEach(inv => {
+        const fStr = String(inv.fechaVenta || inv.fechaPago || '');
+        const m = fStr.match(/(20\d{2})[-/](\d{2})[-/]?(\d{2})?/);
+        if (!m) return;
+        const ym = `${m[1]}-${m[2]}`;
+        if (indexados.has(ym)) return;
+        meses.add(ym);
+        reg(normalizeClientKey(inv.cliente), ym, m[3] ? `${ym}-${m[3]}` : '', [normalizeVendorName(inv.vendedor)].filter(Boolean));
+      });
+      return { first, meses: Array.from(meses).sort() };
+    }
+    function cn93Visitas() {
+      try {
+        if (typeof VIS === 'undefined') return null;
+        const todas = Object.values(VIS.visitas || {});
+        if (visVeTodo()) return todas;
+        const mio = visMiVendedor();
+        return mio ? todas.filter(v => visNorm(v.vendedor) === mio) : [];
+      } catch (e) { return null; }
+    }
+    function cn93ToggleLista() { CN93.verLista = !CN93.verLista; renderClientesNuevosV93(); }
+    function renderClientesNuevosV93() {
+      const cont = document.getElementById('cliNuevosPanelV93');
+      if (!cont) return;
+      const selAnio = document.getElementById('cliFiltroAnioSelect')?.value || 'ALL';
+      const selMes = document.getElementById('cliFiltroMesSelect')?.value || 'ALL';
+      const selAsesor = document.getElementById('cliFiltroAsesorSelect')?.value || 'ALL';
+      const { first, meses } = cn93PrimerasCompras();
+      // Año a mostrar: el del filtro; si es "Todos", el año del mes elegido o el último con datos
+      let anio = selAnio !== 'ALL' ? selAnio : (selMes !== 'ALL' ? selMes.slice(0, 4) : '');
+      if (!anio) {
+        const vis0 = cn93Visitas() || [];
+        const ult = meses[meses.length - 1] || (vis0.map(v => String(v.fecha || v.creado || '').slice(0, 4)).sort().pop()) || String(new Date().getFullYear());
+        anio = ult.slice(0, 4);
+      }
+      const mesBase = meses[0] || '';
+      const mesesAnio = [];
+      for (let i = 1; i <= 12; i++) mesesAnio.push(`${anio}-${String(i).padStart(2, '0')}`);
+      const hoyYM = new Date().toISOString().slice(0, 7);
+
+      // --- 1) Clientes con primera compra en el año ---
+      const nuevos = Object.values(first).filter(f => f.ym.startsWith(anio + '-') && f.ym !== mesBase
+        && (selAsesor === 'ALL' || f.asesores.some(a => cn93MismoAsesor(a, selAsesor))));
+      const baseEnAnio = mesBase && mesBase.startsWith(anio + '-');
+      const nBase = baseEnAnio ? Object.values(first).filter(f => f.ym === mesBase && (selAsesor === 'ALL' || f.asesores.some(a => cn93MismoAsesor(a, selAsesor)))).length : 0;
+      const porMes = {}; nuevos.forEach(f => { porMes[f.ym] = (porMes[f.ym] || 0) + 1; });
+      const maxMes = Math.max(1, ...Object.values(porMes));
+      const mesSelEnAnio = selMes !== 'ALL' && selMes.startsWith(anio + '-') ? selMes : '';
+      const nMesSel = mesSelEnAnio ? (porMes[mesSelEnAnio] || 0) : 0;
+
+      // --- 2) Visitas a posibles clientes y cuántas se volvieron clientes ---
+      const visAll = cn93Visitas();
+      const visAnio = (visAll || []).filter(v => { const ym = (typeof visYM === 'function') ? visYM(v) : String(v.fecha || '').slice(0, 7); return ym.startsWith(anio + '-'); })
+        .filter(v => selAsesor === 'ALL' || cn93MismoAsesor(v.vendedor, selAsesor));
+      const visYMf = v => (typeof visYM === 'function') ? visYM(v) : String(v.fecha || '').slice(0, 7);
+      const esSi = v => String(v.yaCliente || '').toUpperCase() === 'SI';
+      const esNo = v => String(v.yaCliente || '').toUpperCase() === 'NO';
+      const vMes = {}; visAnio.forEach(v => { const ym = visYMf(v); const o = vMes[ym] = vMes[ym] || { vis: 0, si: 0, no: 0 }; o.vis++; if (esSi(v)) o.si++; else if (esNo(v)) o.no++; });
+      const vSel = mesSelEnAnio ? (vMes[mesSelEnAnio] || { vis: 0, si: 0, no: 0 }) : null;
+      const vTot = visAnio.length, vSi = visAnio.filter(esSi).length, vNo = visAnio.filter(esNo).length;
+      const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+      // Por asesor (visitas)
+      const vAs = {};
+      visAnio.forEach(v => { const n = (typeof visNorm === 'function' ? visNorm(v.vendedor) : v.vendedor) || 'SIN VENDEDOR'; const o = vAs[n] = vAs[n] || { vis: 0, si: 0 }; o.vis++; if (esSi(v)) o.si++; });
+      const asesVis = Object.keys(vAs).sort((a, b) => vAs[b].si - vAs[a].si || vAs[b].vis - vAs[a].vis);
+
+      const filtroTxt = selAsesor !== 'ALL' ? ` · ${cn93Esc(selAsesor)}` : '';
+      let h = `<div class="cn93-wrap">
+        <div class="cn93-head"><div><div class="cn93-tit">🆕 Clientes nuevos ${anio}${filtroTxt}</div>
+        <div class="cn93-sub">Cambia el año, el mes o el asesor con los filtros de arriba.</div></div></div>
+        <div class="cn93-grid">`;
+
+      // Tarjeta visitas
+      h += `<div class="cn93-card cn93-vis">
+          <div class="cn93-lbl">Visitas a posibles clientes${mesSelEnAnio ? ' · ' + cn93MesTxt(mesSelEnAnio) : ' en ' + anio}</div>`;
+      if (visAll === null) {
+        h += `<div class="cn93-nota">El registro de visitas aún no está disponible en este equipo.</div>`;
+      } else {
+        const V = vSel ? vSel.vis : vTot, S = vSel ? vSel.si : vSi, N = vSel ? vSel.no : vNo;
+        h += `<div class="cn93-fila"><div><div class="cn93-num">${V}</div><div class="cn93-cap">visitas</div></div>
+            <div class="cn93-flecha">→</div>
+            <div><div class="cn93-num cn93-verde">${S}</div><div class="cn93-cap">se volvieron clientes</div></div>
+            <div><div class="cn93-num cn93-pct">${pct(S, V)}%</div><div class="cn93-cap">conversión</div></div></div>
+          <div class="cn93-nota">${N} dijeron que no · ${Math.max(0, V - S - N)} sin confirmar todavía. "Se volvió cliente" = llamada marcada <b>Ya es cliente: SI</b> en Visitas.</div>`;
+        if (!selMes || selMes === 'ALL' || !mesSelEnAnio) {
+          h += `<table class="cn93-tab"><thead><tr><th>Mes</th><th>Visitas</th><th>Clientes</th><th>%</th></tr></thead><tbody>` +
+            mesesAnio.filter(ym => vMes[ym]).map(ym => `<tr><td>${cn93MesTxt(ym)}</td><td>${vMes[ym].vis}</td><td class="cn93-verde"><b>${vMes[ym].si}</b></td><td>${pct(vMes[ym].si, vMes[ym].vis)}%</td></tr>`).join('') +
+            (vTot ? '' : `<tr><td colspan="4" class="cn93-vacio">Sin visitas registradas en ${anio}</td></tr>`) + `</tbody></table>`;
+        }
+        if (asesVis.length > 1) {
+          h += `<table class="cn93-tab"><thead><tr><th>Asesor</th><th>Visitas</th><th>Clientes</th><th>%</th></tr></thead><tbody>` +
+            asesVis.map(n => `<tr><td>${cn93Esc(n)}</td><td>${vAs[n].vis}</td><td class="cn93-verde"><b>${vAs[n].si}</b></td><td>${pct(vAs[n].si, vAs[n].vis)}%</td></tr>`).join('') + `</tbody></table>`;
+        }
+      }
+      h += `</div>`;
+
+      // Tarjeta primera compra (facturas)
+      h += `<div class="cn93-card">
+          <div class="cn93-lbl">Clientes que compraron por primera vez${mesSelEnAnio ? ' · ' + cn93MesTxt(mesSelEnAnio) : ' en ' + anio}</div>
+          <div class="cn93-fila"><div><div class="cn93-num cn93-azul">${mesSelEnAnio ? nMesSel : nuevos.length}</div><div class="cn93-cap">clientes nuevos según facturas</div></div></div>
+          <div class="cn93-barras">` + mesesAnio.filter(ym => ym <= hoyYM || porMes[ym]).map(ym => {
+            const n = porMes[ym] || 0; const esBase = ym === mesBase; const sinDato = !meses.includes(ym);
+            const alto = esBase || sinDato ? 0 : Math.round(n / maxMes * 100);
+            return `<div class="cn93-bar ${ym === mesSelEnAnio ? 'cn93-bar-sel' : ''}" title="${cn93MesTxt(ym)}: ${esBase ? 'mes base' : sinDato ? 'sin datos cargados' : n + ' nuevos'}">
+              <span class="cn93-bar-n">${esBase ? 'base' : sinDato ? '–' : n}</span><span class="cn93-bar-c"><i style="height:${alto}%"></i></span><span class="cn93-bar-m">${cn93MesTxt(ym).slice(0, 3)}</span></div>`;
+          }).join('') + `</div>
+          <div class="cn93-nota">Cliente nuevo = su primera factura en todo lo cargado en la app cae en ese mes.${baseEnAnio ? ` <b>${cn93MesTxt(mesBase)}</b> es el primer mes con datos: no hay meses anteriores para saber cuáles de sus ${nBase} clientes eran nuevos, por eso no se cuenta.` : ''}</div>
+          ${nuevos.length ? `<button type="button" class="cn93-btn" onclick="cn93ToggleLista()">${CN93.verLista ? 'Ocultar lista' : 'Ver lista de clientes nuevos'}</button>` : ''}
+        </div>`;
+      h += `</div>`;
+
+      if (CN93.verLista && nuevos.length) {
+        let totales = {};
+        try { obtenerClientesAnalizados(anio, 'ALL', selAsesor).forEach(c => { totales[normalizeClientKey(c.cliente)] = c; }); } catch (e) {}
+        const lista = nuevos.filter(f => !mesSelEnAnio || f.ym === mesSelEnAnio).sort((a, b) => b.fecha.localeCompare(a.fecha));
+        h += `<div class="cn93-lista"><table class="cn93-tab cn93-tab-l"><thead><tr><th>#</th><th>Cliente</th><th>Primera compra</th><th>Asesor</th><th style="text-align:right">Compró en ${anio}</th><th>Facturas</th></tr></thead><tbody>` +
+          lista.map((f, i) => { const t = totales[f.cliente] || {}; return `<tr onclick="verDetalleFacturasCliente('${cn93Esc(f.cliente).replace(/\\/g, '\\\\').replace(/&#39;/g, "\\'")}')" style="cursor:pointer">
+            <td>${i + 1}</td><td><b>${cn93Esc(f.cliente)}</b></td><td>${f.fecha}</td><td>${cn93Esc(f.asesores.join(', '))}</td>
+            <td style="text-align:right;font-family:monospace">${typeof formatCOP === 'function' ? formatCOP(t.totalCop || 0) : (t.totalCop || 0)}</td><td>${t.pedidosCount || '—'}</td></tr>`; }).join('') +
+          `</tbody></table></div>`;
+      }
+      h += `</div>`;
+      cont.innerHTML = h;
+    }
+
   </script>
 </body>
 </html>
