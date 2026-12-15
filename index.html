@@ -3498,7 +3498,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v86';
+      mainPayload._appVersion = 'v87';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -7711,6 +7711,45 @@
       };
     }
 
+    // v87: ventas y clientes del día 1 al día "dia" de un mes (detalle de facturas por cliente).
+    // Sirve para comparar "mismos días del mes anterior". Solo lee, no guarda nada.
+    function dashHastaDia(ym, asesor, dia) {
+      const pa = state.productAnalytics || {};
+      const lim = `${ym}-${String(dia).padStart(2, '0')}`;
+      let ventas = 0, ventasMes = 0, conDetalle = false;
+      const cli = {};
+      Object.values((pa.clientsByMonth || {})[ym] || {}).forEach(c => {
+        const lineas = Array.isArray(c.detalleFacturas) ? c.detalleFacturas : null;
+        if (!lineas || !lineas.length) return;
+        conDetalle = true;
+        const key = normalizeClientKey(c.cliente);
+        lineas.forEach(l => {
+          if (asesor !== 'ALL' && normalizeVendorName(l.vendedor) !== asesor) return;
+          const v = Number(l.valor) || 0;
+          ventasMes += v;
+          if (String(l.fecha || '').slice(0, 10) <= lim) {
+            ventas += v;
+            if (key) cli[key] = (cli[key] || 0) + v;
+          }
+        });
+      });
+      return { ventas, ventasMes, clientes: Object.keys(cli).filter(k => cli[k] > 0).length, conDetalle };
+    }
+    // v87: último día con ventas cargadas en el mes (o null si no hay detalle por día)
+    function dashUltimoDia(ym) {
+      const pa = state.productAnalytics || {};
+      let max = '';
+      Object.values((pa.clientsByMonth || {})[ym] || {}).forEach(c => {
+        (Array.isArray(c.detalleFacturas) ? c.detalleFacturas : []).forEach(l => {
+          const f = String(l.fecha || '').slice(0, 10);
+          if (f.slice(0, 7) === ym && f > max) max = f;
+        });
+        const u = String(c.ultimaFecha || '').slice(0, 10);
+        if (u.slice(0, 7) === ym && u > max) max = u;
+      });
+      return max ? Number(max.slice(8, 10)) : null;
+    }
+
     // Año al que corresponden los meses de Indicadores (BASE_DATOS_PACHIBA guarda meses '01'..'12' sin año)
     function dashAnioBase() {
       if (typeof BASE_DATOS_PACHIBA !== 'undefined') {
@@ -7804,36 +7843,99 @@
       const dot = { 'dz-g': '#16A34A', 'dz-a': '#D97706', 'dz-r': '#DC2626', 'dz-n': '#9CA3AF' };
 
       // ---- 1. KPIs ----
+      // v87: cada tarjeta compara contra el mes anterior COMPLETO y, si el mes va a medias,
+      // también contra los MISMOS DÍAS del mes anterior (ej. 1 al 11 de noviembre).
       const kpis = [];
-      const vDelta = p.hayVentas ? pct(d.ventas, p.ventas) : null;
-      kpis.push({ l: 'Ventas del mes', v: d.hayVentas ? dashMoneyShort(d.ventas) : '—', pill: fmtPct(vDelta), t: tone(vDelta === null ? null : vDelta >= 0), sub: p.hayVentas ? `${dashYmLabel(prevYm, true)}: ${dashMoneyShort(p.ventas)}` : 'Sin datos del mes anterior', s: serie.slice(-6).filter(x => x.hayVentas).map(x => x.ventas) });
-      if (d.cumplimiento !== null) {
-        const c = d.cumplimiento, cp = p.cumplimiento;
-        const t = c >= 100 ? 'dz-g' : c >= 85 ? 'dz-a' : 'dz-r';
-        kpis.push({ l: 'Cumplimiento meta', v: `${Math.round(c)}%`, pill: cp === null ? '—' : `${c - cp >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(c - cp))} pts`, t, sub: `Meta: ${dashMoneyShort(d.meta)}`, s: serie.slice(-6).map(x => x.cumplimiento) });
-      } else {
-        kpis.push({ l: 'Cumplimiento meta', v: '—', pill: 'Sin meta', t: 'dz-n', sub: 'Liquida el mes en Indicadores', s: [] });
+      const hoy = new Date();
+      const ymHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+      const [yA, mA] = prevYm.split('-').map(Number);
+      const diasPrev = new Date(yA, mA, 0).getDate();
+      let diaCorte = null;
+      if (ym >= ymHoy) {
+        diaCorte = dashUltimoDia(ym) || (ym === ymHoy ? hoy.getDate() : null);
+        if (diaCorte && diaCorte >= diasPrev) diaCorte = null;
+      }
+      const mesCorto = (x) => dashYmLabel(x, false).toLowerCase();
+      const rango = diaCorte ? `1–${diaCorte} ${mesCorto(prevYm)}` : '';
+      const prevNom = dashYmLabel(prevYm, true);
+      const hdCur = diaCorte ? dashHastaDia(ym, asesor, diaCorte) : null;
+      const hdPrev = diaCorte ? dashHastaDia(prevYm, asesor, diaCorte) : null;
+      const usaDias = !!(hdPrev && hdPrev.conDetalle && hdCur && hdCur.conDetalle);
+      const sgn = (v) => (v >= 0 ? '▲' : '▼');
+      const fila = (txtPill, t, etiqueta) => ({ pill: txtPill, t, txt: etiqueta });
+      let vDelta = null, vDeltaDias = null;
+
+      // Ventas
+      {
+        const filas = [];
+        let ventasPrevDias = null;
+        if (usaDias && p.hayVentas && hdPrev.ventasMes > 0) {
+          // Misma base que la tarjeta: ventas del mes anterior x la parte vendida del 1 al día de corte
+          ventasPrevDias = p.ventas * (hdPrev.ventas / hdPrev.ventasMes);
+          const dv = pct(d.ventas, ventasPrevDias);
+          vDeltaDias = dv;
+          filas.push(fila(fmtPct(dv), tone(dv === null ? null : dv >= 0), `vs. mismos días (${rango}): ${dashMoneyShort(ventasPrevDias)}`));
+        }
+        vDelta = p.hayVentas ? pct(d.ventas, p.ventas) : null;
+        filas.push(fila(fmtPct(vDelta), diaCorte ? 'dz-n' : tone(vDelta === null ? null : vDelta >= 0), p.hayVentas ? `vs. ${prevNom} completo: ${dashMoneyShort(p.ventas)}` : 'Sin datos del mes anterior'));
+        kpis.push({ l: 'Ventas del mes', v: d.hayVentas ? dashMoneyShort(d.ventas) : '—', filas, t: filas[0].t, sub: diaCorte ? `Datos hasta el ${diaCorte} de ${dashYmLabel(ym, true).split(' ')[0].toLowerCase()}` : '', s: serie.slice(-6).filter(x => x.hayVentas).map(x => x.ventas) });
+
+        // Cumplimiento meta
+        if (d.cumplimiento !== null) {
+          const c = d.cumplimiento, cp = p.cumplimiento;
+          const t = c >= 100 ? 'dz-g' : c >= 85 ? 'dz-a' : 'dz-r';
+          const filasM = [];
+          if (ventasPrevDias !== null && p.meta > 0) {
+            const cpd = (ventasPrevDias / p.meta) * 100;
+            filasM.push(fila(`${sgn(c - cpd)} ${Math.abs(Math.round(c - cpd))} pts`, tone(c - cpd >= 0), `vs. mismos días (${rango}): ${Math.round(cpd)}%`));
+          }
+          filasM.push(fila(cp === null ? '—' : `${sgn(c - cp)} ${Math.abs(Math.round(c - cp))} pts`, diaCorte ? 'dz-n' : (cp === null ? 'dz-n' : tone(c - cp >= 0)), cp === null ? 'Sin meta del mes anterior' : `vs. ${prevNom} completo: ${Math.round(cp)}%`));
+          kpis.push({ l: 'Cumplimiento meta', v: `${Math.round(c)}%`, filas: filasM, t, sub: `Meta: ${dashMoneyShort(d.meta)}`, s: serie.slice(-6).map(x => x.cumplimiento) });
+        } else {
+          kpis.push({ l: 'Cumplimiento meta', v: '—', filas: [fila('Sin meta', 'dz-n', '')], t: 'dz-n', sub: 'Liquida el mes en Indicadores', s: [] });
+        }
       }
       if (canSeeComm) {
+        const dia = (i) => Number(String(i.fechaPago || i.paidDate || i.fechaVenta || '').slice(8, 10)) || 0;
+        const pInvDias = diaCorte ? p.invs.filter(i => dia(i) <= diaCorte) : null;
+        const filasR = [], filasC = [];
+        if (diaCorte && d.invs.length && pInvDias.length) {
+          const rp = pInvDias.reduce((s, i) => s + (Number(i.valor) || 0), 0);
+          const cpv = pInvDias.reduce((s, i) => s + (Number(i.commissionValue) || 0), 0);
+          const dr = pct(d.recaudo, rp), dc = pct(d.comision, cpv);
+          filasR.push(fila(fmtPct(dr), tone(dr === null ? null : dr >= 0), `vs. mismos días (${rango}): ${dashMoneyShort(rp)}`));
+          filasC.push(fila(fmtPct(dc), 'dz-n', `vs. mismos días (${rango}): ${dashMoneyShort(cpv)}`));
+        }
         const rDelta = (d.invs.length && p.invs.length) ? pct(d.recaudo, p.recaudo) : null;
         const r90 = d.recaudo > 0 ? (d.tramos.bMas / d.recaudo) * 100 : 0;
-        kpis.push({ l: 'Recaudo del mes', v: d.invs.length ? dashMoneyShort(d.recaudo) : '—', pill: fmtPct(rDelta), t: tone(rDelta === null ? null : rDelta >= 0), sub: !d.invs.length ? 'Sin facturas de recaudo en el mes' : `${r90.toLocaleString('es-CO', { maximumFractionDigits: 0 })}% de facturas con más de 90 días`, s: serie.slice(-6).filter(x => x.invs.length).map(x => x.recaudo) });
+        filasR.push(fila(fmtPct(rDelta), diaCorte ? 'dz-n' : tone(rDelta === null ? null : rDelta >= 0), p.invs.length ? `vs. ${prevNom} completo: ${dashMoneyShort(p.recaudo)}` : 'Sin recaudo del mes anterior'));
+        kpis.push({ l: 'Recaudo del mes', v: d.invs.length ? dashMoneyShort(d.recaudo) : '—', filas: filasR, t: d.invs.length ? filasR[0].t : 'dz-n', sub: !d.invs.length ? 'Sin facturas de recaudo en el mes' : `${r90.toLocaleString('es-CO', { maximumFractionDigits: 0 })}% de facturas con más de 90 días`, s: serie.slice(-6).filter(x => x.invs.length).map(x => x.recaudo) });
         const cDelta = (d.invs.length && p.invs.length) ? pct(d.comision, p.comision) : null;
-        kpis.push({ l: 'Comisiones del mes', v: d.invs.length ? dashMoneyShort(d.comision) : '—', pill: fmtPct(cDelta), t: !d.invs.length ? 'dz-n' : d.comisionPend > 0 ? 'dz-a' : 'dz-g', sub: !d.invs.length ? 'Sin facturas de recaudo en el mes' : d.comisionPend > 0 ? `${dashMoneyShort(d.comisionPend)} pendientes por pagar` : 'Todo pagado', s: serie.slice(-6).filter(x => x.invs.length).map(x => x.comision) });
+        filasC.push(fila(fmtPct(cDelta), 'dz-n', p.invs.length ? `vs. ${prevNom} completo: ${dashMoneyShort(p.comision)}` : 'Sin comisiones del mes anterior'));
+        kpis.push({ l: 'Comisiones del mes', v: d.invs.length ? dashMoneyShort(d.comision) : '—', filas: filasC, t: !d.invs.length ? 'dz-n' : d.comisionPend > 0 ? 'dz-a' : 'dz-g', sub: !d.invs.length ? 'Sin facturas de recaudo en el mes' : d.comisionPend > 0 ? `${dashMoneyShort(d.comisionPend)} pendientes por pagar` : 'Todo pagado', s: serie.slice(-6).filter(x => x.invs.length).map(x => x.comision) });
       }
-      const cliDelta = d.clientesActivos - p.clientesActivos;
-      kpis.push({ l: 'Clientes activos', v: d.tieneClientes ? String(d.clientesActivos) : '—', pill: (d.tieneClientes && p.tieneClientes) ? `${cliDelta >= 0 ? '▲' : '▼'} ${Math.abs(cliDelta)}` : '—', t: (d.tieneClientes && p.tieneClientes) ? tone(cliDelta >= 0) : 'dz-n', sub: 'Compraron en el mes', s: serie.slice(-6).filter(x => x.tieneClientes).map(x => x.clientesActivos) });
+      {
+        const filasK = [];
+        const hay = d.tieneClientes && p.tieneClientes;
+        if (hay && usaDias) {
+          const dd = d.clientesActivos - hdPrev.clientes;
+          filasK.push(fila(`${sgn(dd)} ${Math.abs(dd)}`, tone(dd >= 0), `vs. mismos días (${rango}): ${hdPrev.clientes} clientes`));
+        }
+        const cliDelta = d.clientesActivos - p.clientesActivos;
+        filasK.push(fila(hay ? `${sgn(cliDelta)} ${Math.abs(cliDelta)}` : '—', hay ? (diaCorte ? 'dz-n' : tone(cliDelta >= 0)) : 'dz-n', p.tieneClientes ? `vs. ${prevNom} completo: ${p.clientesActivos} clientes` : 'Sin datos del mes anterior'));
+        kpis.push({ l: 'Clientes activos', v: d.tieneClientes ? String(d.clientesActivos) : '—', filas: filasK, t: hay ? filasK[0].t : 'dz-n', sub: 'Clientes que compraron en el mes', s: serie.slice(-6).filter(x => x.tieneClientes).map(x => x.clientesActivos) });
+      }
 
       const kpiEl = document.getElementById('dashKpiGrid');
       if (kpiEl) kpiEl.innerHTML = kpis.map(k => `
         <div class="dz-card flex flex-col gap-2.5">
           <div class="flex items-center justify-between"><span class="dz-lbl">${k.l}</span><span style="width:8px;height:8px;border-radius:50%;background:${dot[k.t]}"></span></div>
-          <div style="font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1">${k.v}</div>
           <div class="flex items-end justify-between gap-2">
-            <span class="dz-pill ${k.t}">${k.pill}</span>
-            <svg width="96" height="32" viewBox="0 0 96 32" aria-hidden="true"><path d="${dashSpark(k.s, 96, 32)}" fill="none" stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <div style="font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1">${k.v}</div>
+            <svg width="96" height="32" viewBox="0 0 96 32" aria-hidden="true" style="flex-shrink:0"><path d="${dashSpark(k.s, 96, 32)}" fill="none" stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
           </div>
-          <div style="font-size:12px;color:#5B6372">${k.sub}</div>
+          ${k.filas.map(f => `<div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="dz-pill ${f.t}" style="flex-shrink:0">${f.pill}</span><span style="font-size:12px;color:#374151;line-height:1.3">${f.txt}</span></div>`).join('')}
+          ${k.sub ? `<div style="font-size:12px;color:#5B6372">${k.sub}</div>` : ''}
         </div>`).join('');
 
       // ---- 2. Tendencia ----
@@ -7995,7 +8097,11 @@
         const grande = Object.entries(p.cliMes).filter(([k]) => !d.cliMes[k]).sort((a, b) => b[1] - a[1])[0];
         if (grande) alertas.push(['dz-a', 'Alerta', `${grande[0]} compró ${dashMoneyShort(grande[1])} en ${dashYmLabel(prevYm, true)} y este mes no compró`, 'Ver cliente', 'clientes', 2]);
       }
-      if (vDelta !== null && vDelta >= 0) alertas.push(['dz-g', 'Bien', `Las ventas crecieron ${Math.abs(vDelta).toLocaleString('es-CO', { maximumFractionDigits: 1 })}% frente a ${dashYmLabel(prevYm, true)}`, 'Ver clientes', 'clientes', 3]);
+      if (vDeltaDias !== null) {
+        alertas.push(vDeltaDias >= 0
+          ? ['dz-g', 'Bien', `Las ventas van ${Math.abs(vDeltaDias).toLocaleString('es-CO', { maximumFractionDigits: 1 })}% arriba de los mismos días de ${dashYmLabel(prevYm, true)} (${rango})`, 'Ver clientes', 'clientes', 3]
+          : ['dz-a', 'Alerta', `Las ventas van ${Math.abs(vDeltaDias).toLocaleString('es-CO', { maximumFractionDigits: 1 })}% abajo de los mismos días de ${dashYmLabel(prevYm, true)} (${rango})`, 'Ver clientes', 'clientes', 2]);
+      } else if (!diaCorte && vDelta !== null && vDelta >= 0) alertas.push(['dz-g', 'Bien', `Las ventas crecieron ${Math.abs(vDelta).toLocaleString('es-CO', { maximumFractionDigits: 1 })}% frente a ${dashYmLabel(prevYm, true)}`, 'Ver clientes', 'clientes', 3]);
       alertas.sort((a, b) => a[5] - b[5]);
       const lista = alertas.slice(0, 5);
       const alEl = document.getElementById('dashAlertsBody');
@@ -23116,7 +23222,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v86';
+    const DHOGAR_VERSION = 'v87';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
