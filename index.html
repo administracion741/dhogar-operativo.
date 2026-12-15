@@ -3417,23 +3417,54 @@
       };
     }
 
-    async function readAllInvoiceChunksFromCloud(firstSnap, chunkCount = 1) {
+    // v89: cada parte de facturas se lee con reintentos. Antes, si la parte 2 fallaba (celular, red lenta),
+    // el equipo quedaba solo con la parte 1 (Ene-Jul) y al guardar dejaba la nube con una sola parte:
+    // así se "perdieron" las comisiones de Ago-Nov (seguían guardadas en invoices_state_1).
+    // También se recuperan facturas de partes extra cuyos lotes (meses) siguen existiendo y les faltan facturas.
+    async function readAllInvoiceChunksFromCloud(firstSnap, chunkCount = 1, batches = null) {
       const result = [];
+      let incompleto = false;
+      let totalRecuperadas = 0;
       if (firstSnap && firstSnap.exists() && Array.isArray(firstSnap.data().commissionInvoices)) {
         result.push(...firstSnap.data().commissionInvoices);
       }
-      if (chunkCount > 1) {
-        const extraPromises = [];
-        for (let idx = 1; idx < chunkCount; idx++) {
-          extraPromises.push(getDoc(doc(db, "eclioperativo_unified", `invoices_state_${idx}`)).catch(() => null));
+      const leerParte = async (idx) => {
+        for (let k = 0; k < 3; k++) {
+          try { return await getDoc(doc(db, "eclioperativo_unified", `invoices_state_${idx}`)); } catch (e) {}
+          await new Promise(r => setTimeout(r, 1500 * (k + 1)));
         }
-        const extraSnaps = await Promise.all(extraPromises);
-        extraSnaps.forEach(s => {
-          if (s && s.exists() && Array.isArray(s.data().commissionInvoices)) {
-            result.push(...s.data().commissionInvoices);
-          }
-        });
+        return undefined; // no se pudo leer (distinto de "no existe")
+      };
+      for (let idx = 1; idx < chunkCount; idx++) {
+        const s = await leerParte(idx);
+        if (s === undefined) { incompleto = true; continue; }
+        if (s.exists() && Array.isArray(s.data().commissionInvoices)) result.push(...s.data().commissionInvoices);
       }
+      // Partes extra (más allá de las que dice main_state): solo facturas de lotes vigentes que estén incompletos
+      if (Array.isArray(batches) && batches.length) {
+        const esperado = {};
+        batches.forEach(b => { if (b && b.id) esperado[b.id] = Number(b.invoiceCount) || 0; });
+        const ids = new Set(result.map(i => i && i.id));
+        const tiene = {};
+        result.forEach(i => { if (i && i.batchId) tiene[i.batchId] = (tiene[i.batchId] || 0) + 1; });
+        const faltan = () => Object.keys(esperado).some(b => esperado[b] > (tiene[b] || 0));
+        for (let idx = Math.max(1, chunkCount); idx < chunkCount + 6 && faltan(); idx++) {
+          const s = await leerParte(idx);
+          if (s === undefined) { incompleto = true; break; }
+          if (!s.exists()) break;
+          const arr = Array.isArray(s.data().commissionInvoices) ? s.data().commissionInvoices : [];
+          let agregadas = 0;
+          arr.forEach(inv => {
+            if (!inv || ids.has(inv.id) || !(inv.batchId in esperado)) return;
+            if ((tiene[inv.batchId] || 0) >= esperado[inv.batchId]) return;
+            result.push(inv); ids.add(inv.id); tiene[inv.batchId] = (tiene[inv.batchId] || 0) + 1; agregadas++;
+          });
+          totalRecuperadas += agregadas;
+          if (agregadas) console.warn(`[v89] Recuperadas ${agregadas} facturas de invoices_state_${idx}`);
+        }
+      }
+      Object.defineProperty(result, '__incompleto', { value: incompleto, enumerable: false });
+      Object.defineProperty(result, '__recuperadas', { value: totalRecuperadas, enumerable: false });
       return result;
     }
 
@@ -3476,7 +3507,8 @@
       const meta = window.__nubeMeta || {};
       const sinFacturasLocal = !invoiceChunks.some(c => c.length > 0);
       const sinAnalyticsLocal = !analyticsFullJson || analyticsFullJson === 'null';
-      const protegerFacturas = sinFacturasLocal && meta.invoicesHay;
+      // v89: si alguna parte de facturas no se pudo leer, este equipo no escribe facturas (no pisa la nube)
+      const protegerFacturas = (sinFacturasLocal && meta.invoicesHay) || !!meta.invoicesIncompletas;
       const protegerAnalytics = sinAnalyticsLocal && meta.analyticsHay;
       if (!protegerFacturas) invoiceChunks.forEach((chunk, idx) => {
         docs.push([idx === 0 ? 'invoices_state' : `invoices_state_${idx}`, idx === 0 ? INVOICES_DOC_REF : doc(db, "eclioperativo_unified", `invoices_state_${idx}`), { commissionInvoices: chunk }]);
@@ -3499,7 +3531,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v87';
+      mainPayload._appVersion = 'v89';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -3527,7 +3559,8 @@
       window.__nubeMeta = {
         analyticsStamp: mainPayload._analyticsFullStamp, analyticsChunks: mainPayload._analyticsFullChunks,
         analyticsHay: protegerAnalytics || !sinAnalyticsLocal,
-        invoiceCount: mainPayload._invoiceChunkCount, invoicesHay: protegerFacturas || !sinFacturasLocal
+        invoiceCount: mainPayload._invoiceChunkCount, invoicesHay: protegerFacturas || !sinFacturasLocal,
+        invoicesIncompletas: !!meta.invoicesIncompletas
       };
       marcarPendiente(false);
       updateCloudIndicator(true, "Nube conectada • En vivo", `Sincronizado ${nowIso}`);
@@ -3588,10 +3621,10 @@
         getDoc(PACHIBA_DOC_REF).catch(() => null),
         getDoc(ANALYTICS_DOC_REF).catch(() => null)
       ]);
-      const invs = await readAllInvoiceChunksFromCloud(iSnap, Number(merged._invoiceChunkCount) || 1);
+      const invs = await readAllInvoiceChunksFromCloud(iSnap, Number(merged._invoiceChunkCount) || 1, merged.commissionBatches);
       // v83: se anota qué datos pesados trajo de verdad la nube. Si la nube no los tiene, este equipo
       // conserva los suyos y los sube (antes un equipo nuevo, sin datos, dejaba la nube vacía).
-      const traia = { invoices: invs.length > 0, pachiba: false, analytics: false };
+      const traia = { invoices: invs.length > 0, invoicesRecuperadas: (invs.__recuperadas || 0) > 0, pachiba: false, analytics: false };
       if (invs.length > 0) merged.commissionInvoices = invs;
       else delete merged.commissionInvoices; // nube sin facturas: no borrar las de este equipo
       if (pSnap && pSnap.exists() && pSnap.data().pachibaData) { merged.pachibaData = pSnap.data().pachibaData; traia.pachiba = true; }
@@ -3603,7 +3636,8 @@
       window.__nubeMeta = {
         analyticsStamp: mainSnapData?._analyticsFullStamp, analyticsChunks: Number(mainSnapData?._analyticsFullChunks) || 0,
         analyticsHay: traia.analytics || (!!mainSnapData?._analyticsFullStamp && mainSnapData._analyticsFullStamp !== hashTexto('null')),
-        invoiceCount: Number(mainSnapData?._invoiceChunkCount) || 1, invoicesHay: traia.invoices
+        invoiceCount: Number(mainSnapData?._invoiceChunkCount) || 1, invoicesHay: traia.invoices,
+        invoicesIncompletas: !!invs.__incompleto
       };
       return merged;
     }
@@ -3620,7 +3654,8 @@
           analytics: !!analyticsFullJson && analyticsFullJson !== 'null'
         };
         let faltaSubir = false;
-        if (traia.invoices || !tieneLocal.invoices) {
+        // v89: si se recuperaron facturas de una parte que main_state ya no nombraba, se vuelven a subir completas
+        if ((traia.invoices && !traia.invoicesRecuperadas) || !tieneLocal.invoices) {
           invoiceChunks.forEach((chunk, idx) => { lastWrittenHash[idx === 0 ? 'invoices_state' : `invoices_state_${idx}`] = hashTexto(JSON.stringify({ commissionInvoices: chunk })); });
         } else { faltaSubir = true; Object.keys(lastWrittenHash).filter(k => k.startsWith('invoices_state')).forEach(k => delete lastWrittenHash[k]); }
         if (pachibaPayload) {
@@ -23266,7 +23301,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v88';
+    const DHOGAR_VERSION = 'v89';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
