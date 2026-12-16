@@ -137,6 +137,37 @@
 .cn93-btn{margin-top:10px;background:#1d4ed8;color:#fff;border:0;border-radius:12px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer}
 .cn93-lista{margin-top:14px;overflow-x:auto}
 </style>
+<style id="pf97-css">
+.pf97-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.pf97-sum div{border-radius:10px;padding:7px 10px;background:#f8fafc;border:1px solid #e2e8f0}
+.pf97-sum strong{display:block;font-size:20px;line-height:1.2}.pf97-sum small{color:#64748b;font-size:11px}
+.pf97-item{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e2e8f0;border-left:4px solid var(--pfc,#64748b);border-radius:10px;padding:8px 10px;margin-top:6px}
+.pf97-ok{--pfc:#059669}.pf97-ven,.pf97-hoy{--pfc:#e11d48}.pf97-pro{--pfc:#d97706}.pf97-fut{--pfc:#64748b}
+.pf97-txt{min-width:0}.pf97-n{font-weight:700;font-size:14px;color:#1e293b;overflow-wrap:anywhere}
+.pf97-ok .pf97-n{text-decoration:line-through;color:#64748b}
+.pf97-m{font-size:12px;color:#64748b}
+.pf97-chip{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 9px;color:#fff;background:var(--pfc,#64748b);white-space:nowrap}
+.pf97-fq{font-size:10px;font-weight:700;border-radius:5px;padding:1px 6px;background:#ede9fe;color:#5b21b6;margin-left:6px;white-space:nowrap}
+.pf97-who{font-size:10px;font-weight:700;background:#1e293b;color:#fcd34d;border-radius:5px;padding:1px 6px;margin-right:6px}
+.pf97-acc{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.pf97-okb{background:#059669;color:#fff;font-weight:700;font-size:13px;border-radius:8px;padding:6px 14px}.pf97-okb:hover{background:#047857}
+.pf97-undo{background:#e2e8f0;color:#334155;font-weight:700;font-size:12px;border-radius:8px;padding:6px 10px}
+.pf97-mini{display:flex;gap:2px}.pf97-mini button{color:#94a3b8;font-size:12px;padding:2px 5px}.pf97-mini button:hover{color:#4f46e5}
+.pf97-vacio{font-size:12px;color:#94a3b8;text-align:center;padding:10px 0}
+.pf97-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1}
+.pf97-form label{display:block;font-size:11px;font-weight:600;color:#475569}
+.pf97-form input,.pf97-form select{width:100%;font-size:13px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;background:#fff;margin-top:2px}
+.pf97-w{grid-column:1/-1}
+.pf97-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;border-radius:12px;padding:10px 14px;font-size:13px}
+.pf97-banner span{flex:1 1 220px}
+.pf97-banner button{border:1px solid #be123c;color:#be123c;border-radius:8px;padding:5px 10px;font-weight:700;font-size:12px;background:#fff}
+.pf97-cal{background:#fffbeb;border-color:#fde68a}
+.pf97-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:#fde68a;color:#78350f}
+#pf97Toast{position:fixed;right:16px;bottom:16px;z-index:9999;max-width:360px;background:#0f172a;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;gap:10px}
+#pf97Toast.hidden{display:none}
+#badgePagos97{background:#e11d48;color:#fff;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;flex-shrink:0}
+#badgePagos97.hidden{display:none}
+</style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -250,6 +281,7 @@
             <i class="fa-solid fa-list-check w-4 text-center text-amber-400 tab-icon"></i>
             <span class="truncate">Agenda y Tiempos</span>
           </span>
+          <span id="badgePagos97" class="hidden" title="Pagos pendientes">0</span>
         </button>
 
         <button onclick="switchTab('calendar')" id="tab-calendar" class="tab-btn w-full flex items-center justify-between gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold text-blue-100 hover:bg-white/10 hover:text-white transition text-left">
@@ -628,8 +660,43 @@
       </section>
       <!-- PESTAÑA 1: AGENDA Y CONTROL DE TIEMPOS -->
       <section id="view-agenda" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div id="pf97Banner" class="pf97-banner hidden" style="grid-column:1/-1">
+          <i class="fa-solid fa-bell"></i>
+          <span id="pf97BannerTxt"></span>
+          <button type="button" id="pf97NotifBtn" class="hidden" onclick="pf97ActivarNotif()"><i class="fa-solid fa-bell"></i> Activar notificaciones</button>
+          <button type="button" onclick="pf97ProbarAviso()"><i class="fa-solid fa-volume-high"></i> Probar aviso</button>
+        </div>
         
         <div class="lg:col-span-4 space-y-6">
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5" id="pf97Card">
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-money-check-dollar text-indigo-600"></i> Pagos fijos
+              </h2>
+              <span id="pf97Mes" class="text-xs text-slate-500"></span>
+            </div>
+            <p class="text-xs text-slate-500">Pagos mensuales, quincenales o anuales. Toque OK cuando pague; si no, la app le avisa con sonido.</p>
+            <div class="pf97-sum">
+              <div><strong id="pf97Ok" style="color:#059669">0</strong><small>Pagados</small></div>
+              <div><strong id="pf97Pro" style="color:#d97706">0</strong><small>Por vencer</small></div>
+              <div><strong id="pf97Ven" style="color:#e11d48">0</strong><small>Vencidos</small></div>
+            </div>
+            <div id="pf97Lista" class="max-h-[460px] overflow-y-auto pr-1"></div>
+            <form id="pf97Form" class="pf97-form" onsubmit="pf97GuardarPago(event)">
+              <label class="pf97-w">Nombre del pago *<input id="pf97Nombre" required maxlength="80" placeholder="Ej: Arriendo bodega"></label>
+              <label>Valor (opcional)<input id="pf97Valor" inputmode="numeric" maxlength="20" placeholder="$ 0"></label>
+              <label>Cada cuánto<select id="pf97Frec" onchange="pf97Toggle()"><option>Mensual</option><option>Quincenal</option><option>Anual</option></select></label>
+              <label>Se paga el día<input id="pf97Dia" type="number" min="1" max="31" required value="10"></label>
+              <label id="pf97Dia2Box" class="hidden">Y el día (2ª quincena)<input id="pf97Dia2" type="number" min="1" max="31" value="25"></label>
+              <label id="pf97MesBox" class="hidden">Del mes<select id="pf97MesSel"></select></label>
+              <label>Avisar desde<select id="pf97Avisar"><option value="0">El mismo día</option><option value="1">1 día antes</option><option value="3" selected>3 días antes</option><option value="5">5 días antes</option><option value="7">7 días antes</option><option value="15">15 días antes</option></select></label>
+              <label>Repetir aviso<select id="pf97Repetir"><option value="60">Cada hora</option><option value="120" selected>Cada 2 horas</option><option value="240">Cada 4 horas</option><option value="1440">Una vez al día</option></select></label>
+              <label id="pf97ParaBox" class="pf97-w hidden">Para<select id="pf97Para"></select></label>
+              <button type="submit" id="pf97Guardar" class="pf97-w bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3 rounded-lg transition"><i class="fa-solid fa-plus"></i> Agregar pago</button>
+              <button type="button" id="pf97Cancelar" class="pf97-w hidden bg-slate-100 text-slate-700 text-xs font-semibold py-2 px-3 rounded-lg" onclick="pf97CancelarEdicion()">Cancelar edición</button>
+            </form>
+          </div>
+
           <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
             <div class="flex items-center justify-between mb-3">
               <h2 class="font-bold text-slate-800 flex items-center gap-2">
@@ -812,9 +879,10 @@
             </div>
             <div class="flex items-center gap-2">
               <select id="calendarTypeFilter" onchange="renderCalendarView()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white font-medium">
-                <option value="all">Ver Todo (Reuniones + Funciones)</option>
+                <option value="all">Ver Todo (Reuniones + Funciones + Pagos)</option>
                 <option value="reunion">Solo Reuniones / Eventos</option>
                 <option value="funcion">Solo Funciones Operativas</option>
+                <option value="pago">Solo Pagos</option>
               </select>
             </div>
           </div>
@@ -3675,7 +3743,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v96';
+      mainPayload._appVersion = 'v97';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -4026,7 +4094,8 @@
       frozenCommissionBatches: {},
       frozenIndicadoresPeriods: {},
       frozenIndicadoresCutoff: '',
-      importLog: []
+      importLog: [],
+      pagosFijos: []
     };
 
     let currentUser = null;
@@ -4401,6 +4470,7 @@
           if (parsed.dhogarIndicadoresConfig) state.dhogarIndicadoresConfig = parsed.dhogarIndicadoresConfig;
           if (parsed.dhogarDatosManuales) state.dhogarDatosManuales = parsed.dhogarDatosManuales;
           if (parsed.dhogarReglasMes) state.dhogarReglasMes = parsed.dhogarReglasMes;
+          if (Array.isArray(parsed.pagosFijos)) state.pagosFijos = parsed.pagosFijos;
           if (parsed.pachibaData && parsed.pachibaData.COMISIONES_PACHIBA && parsed.pachibaData.BASE_DATOS_PACHIBA) {
             state.pachibaData = parsed.pachibaData;
             if (typeof COMISIONES_PACHIBA !== 'undefined') Object.assign(COMISIONES_PACHIBA, parsed.pachibaData.COMISIONES_PACHIBA);
@@ -4500,6 +4570,7 @@
       if (remoteData.dhogarIndicadoresConfig) state.dhogarIndicadoresConfig = remoteData.dhogarIndicadoresConfig;
       if (remoteData.dhogarDatosManuales) state.dhogarDatosManuales = remoteData.dhogarDatosManuales;
       if (remoteData.dhogarReglasMes) state.dhogarReglasMes = remoteData.dhogarReglasMes;
+      if (Array.isArray(remoteData.pagosFijos)) state.pagosFijos = remoteData.pagosFijos;
       const localCleared = state.clearedIndicadoresQuarters || {};
       const remoteCleared = remoteData.clearedIndicadoresQuarters || {};
       const remoteMutTs = Number(remoteData._localMutationTs) || 0;
@@ -8382,16 +8453,20 @@
       const container = document.getElementById('calendarTimeline');
       const filterType = document.getElementById('calendarTypeFilter').value;
 
-      let list = [...getScopedTasks()];
+      let list = filterType === 'pago' ? [] : [...getScopedTasks()];
       if (filterType !== 'all') list = list.filter(t => t.type === filterType);
+      // v97: pagos fijos (mes actual y siguiente + vencidos sin pagar)
+      if ((filterType === 'all' || filterType === 'pago') && typeof window.pf97EventosCalendario === 'function') {
+        try { list = list.concat(window.pf97EventosCalendario()); } catch (e) { console.warn('[v97] calendario pagos', e); }
+      }
 
       list.sort((a, b) => {
         if (a.date !== b.date) return a.date.localeCompare(b.date);
-        return a.startTime.localeCompare(b.startTime);
+        return String(a.startTime || '').localeCompare(String(b.startTime || ''));
       });
 
       if (list.length === 0) {
-        container.innerHTML = `<div class="text-center py-10 text-sm text-slate-400">No hay eventos o reuniones registradas con este filtro.</div>`;
+        container.innerHTML = `<div class="text-center py-10 text-sm text-slate-400">No hay eventos, reuniones o pagos registrados con este filtro.</div>`;
         return;
       }
 
@@ -8405,7 +8480,7 @@
         <div class="border-l-2 border-indigo-500 pl-4 space-y-2">
           <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wide">${formatDateHuman(dateStr)}</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${grouped[dateStr].map(ev => `
+            ${grouped[dateStr].map(ev => ev.__pago ? window.pf97HtmlCalendario(ev) : `
               <div class="p-3.5 rounded-xl border ${ev.type === 'reunion' ? 'bg-sky-50/60 border-sky-200' : 'bg-white border-slate-200'} flex justify-between items-start gap-2">
                 <div>
                   <div class="flex flex-wrap items-center gap-1.5 mb-1">
@@ -23507,7 +23582,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v96';
+    const DHOGAR_VERSION = 'v97';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -27658,6 +27733,368 @@ function _pachibaFormatoCOP(n) {
       cont.innerHTML = h;
     }
 
+  </script>
+  <div id="pf97Toast" class="hidden" role="status"><i class="fa-solid fa-bell" style="color:#fbbf24;font-size:20px;margin-top:2px"></i><div style="min-width:0"><b id="pf97ToastT"></b><br><small id="pf97ToastS" style="color:#cbd5e1"></small></div><button type="button" onclick="this.parentNode.classList.add('hidden')" style="color:#94a3b8;align-self:flex-start" title="Cerrar"><i class="fa-solid fa-xmark"></i></button></div>
+  <!-- v97: PAGOS FIJOS EN LA AGENDA (mensual / quincenal / anual) con OK, calendario y avisos con sonido -->
+  <script>
+  (function () {
+    const PF_MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    const PF_AVISO_KEY = 'dhogar_pagos_aviso_v97';
+    const pfEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pfPad = n => String(n).padStart(2, '0');
+    const pfYmd = (y, m, d) => `${y}-${pfPad(m)}-${pfPad(d)}`;
+    const pfDiasMes = (y, m) => new Date(y, m, 0).getDate();
+    const pfHoyStr = () => getLocalDateStr(0);
+    const pfParse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+    const pfDiff = (a, b) => Math.round((pfParse(a) - pfParse(b)) / 86400000);
+    let pfEditId = null;
+
+    function pfLista() {
+      if (!Array.isArray(state.pagosFijos)) state.pagosFijos = [];
+      return state.pagosFijos;
+    }
+    function pfPuedeGestionar() { return hasPerm('agenda_manage') || hasPerm('view_all_agendas'); }
+    function pfScoped() {
+      if (!currentUser) return [];
+      const l = pfLista().filter(p => p && p.activo !== false);
+      if (hasPerm('view_all_agendas')) {
+        if (adminViewingUserId === 'ALL') return l;
+        return l.filter(p => p.userId === adminViewingUserId);
+      }
+      return l.filter(p => p.userId === currentUser.id);
+    }
+    function pfNombreUsuario(id) { try { return (getUserById(id) || {}).name || ''; } catch (e) { return ''; } }
+
+    // Fechas de vencimiento de un pago dentro del mes (y, m 1-12)
+    function pfFechasMes(p, y, m) {
+      const ult = pfDiasMes(y, m);
+      const dia = d => Math.min(Math.max(1, Number(d) || 1), ult);
+      if (p.frecuencia === 'Quincenal') {
+        const a = dia(p.dia), b = dia(p.dia2 || 30);
+        return a === b ? [pfYmd(y, m, a)] : [pfYmd(y, m, Math.min(a, b)), pfYmd(y, m, Math.max(a, b))];
+      }
+      if (p.frecuencia === 'Anual') return Number(p.mes) === m ? [pfYmd(y, m, dia(p.dia))] : [];
+      return [pfYmd(y, m, dia(p.dia))];
+    }
+    // Vencimientos desde 2 meses atrás (solo si siguen sin pagar) hasta mesesAdelante
+    function pfOcurrencias(lista, mesesAdelante = 0) {
+      const hoy = pfHoyStr();
+      const [hy, hm] = hoy.split('-').map(Number);
+      const out = [];
+      for (let k = -2; k <= mesesAdelante; k++) {
+        const dt = new Date(hy, hm - 1 + k, 1);
+        const y = dt.getFullYear(), m = dt.getMonth() + 1;
+        lista.forEach(p => {
+          pfFechasMes(p, y, m).forEach(f => {
+            const creado = (p.creado || '').slice(0, 10);
+            const pagado = p.pagos && p.pagos[f];
+            if (!pagado && creado && f < creado) return;
+            if (k < 0 && pagado) return;
+            if (k < 0 && f >= hoy) return;
+            out.push({ p, f, pagado, e: pfEstado(p, f, hoy) });
+          });
+        });
+      }
+      return out.sort((a, b) => a.f.localeCompare(b.f) || String(a.p.nombre).localeCompare(String(b.p.nombre)));
+    }
+    function pfEstado(p, f, hoy) {
+      if (p.pagos && p.pagos[f]) return { k: 'ok', t: 'Pagado OK' };
+      const d = pfDiff(f, hoy || pfHoyStr());
+      if (d < 0) return { k: 'ven', t: 'Vencido hace ' + (-d) + (d === -1 ? ' día' : ' días') };
+      if (d === 0) return { k: 'hoy', t: 'Vence hoy' };
+      if (d <= (Number(p.avisarDias) || 0)) return { k: 'pro', t: 'Vence en ' + d + (d === 1 ? ' día' : ' días') };
+      return { k: 'fut', t: 'Pendiente' };
+    }
+    const pfAlerta = o => ['ven', 'hoy', 'pro'].includes(o.e.k);
+    function pfDetalle(p) {
+      if (p.frecuencia === 'Quincenal') return `Días ${pfEsc(p.dia)} y ${pfEsc(p.dia2)} de cada mes`;
+      if (p.frecuencia === 'Anual') return `Cada año el ${pfEsc(p.dia)} de ${PF_MESES[(Number(p.mes) || 1) - 1]}`;
+      return `Día ${pfEsc(p.dia)} de cada mes`;
+    }
+    const pfFechaCorta = f => { const [y, m, d] = f.split('-').map(Number); return `${d} ${PF_MESES[m - 1].slice(0, 3)}`; };
+    const pfValor = v => { const n = Number(String(v || '').replace(/[^\d]/g, '')); return n > 0 ? formatCOP(n) : ''; };
+
+    // ---------- Recuadro en la Agenda ----------
+    function pfRender() {
+      const box = document.getElementById('pf97Lista');
+      if (!box || !currentUser) return;
+      const todos = hasPerm('view_all_agendas') && adminViewingUserId === 'ALL';
+      const hoy = pfHoyStr();
+      const mesAct = hoy.slice(0, 7);
+      const occ = pfOcurrencias(pfScoped(), 0).filter(o => o.f.slice(0, 7) === mesAct || (o.f < hoy && !o.pagado));
+      let nOk = 0, nPro = 0, nVen = 0;
+      occ.forEach(o => { if (o.e.k === 'ok') nOk++; else if (o.e.k === 'ven') nVen++; else if (o.e.k !== 'fut') nPro++; });
+      document.getElementById('pf97Ok').textContent = nOk;
+      document.getElementById('pf97Pro').textContent = nPro;
+      document.getElementById('pf97Ven').textContent = nVen;
+      const [hy, hm] = hoy.split('-').map(Number);
+      document.getElementById('pf97Mes').textContent = `${PF_MESES[hm - 1]} ${hy}`;
+      box.innerHTML = occ.length ? occ.map(o => {
+        const p = o.p;
+        const propio = p.userId === currentUser.id;
+        const puede = propio || pfPuedeGestionar();
+        const quien = todos ? `<span class="pf97-who">${pfEsc((pfNombreUsuario(p.userId) || '').split(' ')[0])}</span>` : '';
+        const val = pfValor(p.valor);
+        return `<div class="pf97-item pf97-${o.e.k}">
+          <div class="pf97-txt">
+            <div class="pf97-n">${quien}${pfEsc(p.nombre)}<span class="pf97-fq">${pfEsc(p.frecuencia)}${p.frecuencia === 'Quincenal' ? ' · ' + pfFechaCorta(o.f) : ''}</span></div>
+            <div class="pf97-m">${pfDetalle(p)}${val ? ' · ' + val : ''}${o.f.slice(0, 7) !== mesAct ? ' · de ' + pfFechaCorta(o.f) : ''}${o.pagado ? ' · pagado el ' + pfEsc(pfFechaCorta(String(o.pagado.fecha || '').slice(0, 10) || o.f)) : ''}</div>
+            <span class="pf97-chip">${o.e.t}</span>
+          </div>
+          <div class="pf97-acc">
+            ${puede ? (o.pagado
+              ? `<button type="button" class="pf97-undo" onclick="pf97Marcar('${pfEsc(p.id)}','${o.f}',false)">Deshacer</button>`
+              : `<button type="button" class="pf97-okb" onclick="pf97Marcar('${pfEsc(p.id)}','${o.f}',true)"><i class="fa-solid fa-check"></i> OK</button>`) : ''}
+            ${puede ? `<div class="pf97-mini"><button type="button" title="Editar" onclick="pf97Editar('${pfEsc(p.id)}')"><i class="fa-solid fa-pen-to-square"></i></button><button type="button" title="Eliminar" onclick="pf97Eliminar('${pfEsc(p.id)}')"><i class="fa-solid fa-trash"></i></button></div>` : ''}
+          </div>
+        </div>`;
+      }).join('') : `<div class="pf97-vacio">No hay pagos este mes en esta vista. Agregue uno abajo.</div>`;
+
+      const paraBox = document.getElementById('pf97ParaBox');
+      if (paraBox) {
+        const ver = hasPerm('agenda_manage');
+        paraBox.classList.toggle('hidden', !ver);
+        if (ver) {
+          const sel = document.getElementById('pf97Para');
+          const prev = sel.value;
+          sel.innerHTML = getScheduleUsers().map(u => `<option value="${pfEsc(u.id)}">${pfEsc(u.name)}</option>`).join('');
+          sel.value = prev && [...sel.options].some(op => op.value === prev) ? prev : ((adminViewingUserId && adminViewingUserId !== 'ALL') ? adminViewingUserId : currentUser.id);
+        }
+      }
+      pfRenderAviso();
+    }
+
+    function pfMisPendientes() {
+      if (!currentUser) return [];
+      return pfOcurrencias(pfLista().filter(p => p && p.activo !== false && p.userId === currentUser.id), 0).filter(pfAlerta);
+    }
+    function pfRenderAviso() {
+      const mine = pfMisPendientes();
+      const badge = document.getElementById('badgePagos97');
+      if (badge) { badge.textContent = mine.length; badge.classList.toggle('hidden', !mine.length); }
+      const ban = document.getElementById('pf97Banner');
+      if (!ban) return;
+      ban.classList.toggle('hidden', !mine.length);
+      document.getElementById('pf97BannerTxt').innerHTML = mine.length
+        ? `<b>Tiene ${mine.length} ${mine.length === 1 ? 'pago pendiente' : 'pagos pendientes'}:</b> ` + mine.map(o => `${pfEsc(o.p.nombre)} (${o.e.t.toLowerCase()})`).join(', ')
+        : '';
+      const nb = document.getElementById('pf97NotifBtn');
+      if (nb) nb.classList.toggle('hidden', !('Notification' in window) || Notification.permission !== 'default');
+    }
+
+    // ---------- Formulario ----------
+    function pfToggleCampos() {
+      const f = document.getElementById('pf97Frec').value;
+      document.getElementById('pf97Dia2Box').classList.toggle('hidden', f !== 'Quincenal');
+      document.getElementById('pf97MesBox').classList.toggle('hidden', f !== 'Anual');
+    }
+    function pfLimpiarForm() {
+      pfEditId = null;
+      document.getElementById('pf97Form').reset();
+      document.getElementById('pf97Dia').value = 10;
+      document.getElementById('pf97Dia2').value = 25;
+      document.getElementById('pf97MesSel').value = String(new Date().getMonth() + 1);
+      document.getElementById('pf97Guardar').innerHTML = '<i class="fa-solid fa-plus"></i> Agregar pago';
+      document.getElementById('pf97Cancelar').classList.add('hidden');
+      pfToggleCampos();
+    }
+    window.pf97GuardarPago = function (ev) {
+      ev.preventDefault();
+      if (!currentUser) return;
+      const nombre = document.getElementById('pf97Nombre').value.trim();
+      if (!nombre) return;
+      const dia = Math.min(31, Math.max(1, parseInt(document.getElementById('pf97Dia').value, 10) || 1));
+      const datos = {
+        nombre,
+        valor: document.getElementById('pf97Valor').value.trim(),
+        frecuencia: document.getElementById('pf97Frec').value,
+        dia,
+        dia2: Math.min(31, Math.max(1, parseInt(document.getElementById('pf97Dia2').value, 10) || 25)),
+        mes: Number(document.getElementById('pf97MesSel').value) || 1,
+        avisarDias: Number(document.getElementById('pf97Avisar').value) || 0,
+        repetirMin: Number(document.getElementById('pf97Repetir').value) || 120
+      };
+      const paraSel = document.getElementById('pf97Para');
+      const para = (hasPerm('agenda_manage') && paraSel && paraSel.value) ? paraSel.value : currentUser.id;
+      const lista = pfLista();
+      if (pfEditId) {
+        const p = lista.find(x => x.id === pfEditId);
+        if (p) Object.assign(p, datos, { userId: para, editado: new Date().toISOString() });
+      } else {
+        lista.push({ id: 'pago_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), userId: para, ...datos, activo: true, creado: pfHoyStr(), creadoPor: currentUser.id, pagos: {} });
+      }
+      pfLimpiarForm();
+      saveState(true);
+      pfRefrescar();
+    };
+    window.pf97Editar = function (id) {
+      const p = pfLista().find(x => x.id === id);
+      if (!p) return;
+      pfEditId = id;
+      document.getElementById('pf97Nombre').value = p.nombre || '';
+      document.getElementById('pf97Valor').value = p.valor || '';
+      document.getElementById('pf97Frec').value = p.frecuencia || 'Mensual';
+      document.getElementById('pf97Dia').value = p.dia || 1;
+      document.getElementById('pf97Dia2').value = p.dia2 || 25;
+      document.getElementById('pf97MesSel').value = String(p.mes || 1);
+      document.getElementById('pf97Avisar').value = String(p.avisarDias ?? 3);
+      document.getElementById('pf97Repetir').value = String(p.repetirMin || 120);
+      const sel = document.getElementById('pf97Para');
+      if (sel && [...sel.options].some(op => op.value === p.userId)) sel.value = p.userId;
+      document.getElementById('pf97Guardar').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Guardar cambios';
+      document.getElementById('pf97Cancelar').classList.remove('hidden');
+      pfToggleCampos();
+      document.getElementById('pf97Nombre').focus();
+    };
+    window.pf97CancelarEdicion = pfLimpiarForm;
+    window.pf97Eliminar = function (id) {
+      const p = pfLista().find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`¿Eliminar el pago "${p.nombre}"? Deja de salir en la agenda y en el calendario.`)) return;
+      // Se marca inactivo (no se borra) para conservar el historial de meses pagados
+      p.activo = false;
+      p.eliminado = new Date().toISOString();
+      if (pfEditId === id) pfLimpiarForm();
+      saveState(true);
+      pfRefrescar();
+    };
+    window.pf97Marcar = function (id, f, pagado) {
+      const p = pfLista().find(x => x.id === id);
+      if (!p) return;
+      if (!p.pagos || typeof p.pagos !== 'object') p.pagos = {};
+      if (pagado) p.pagos[f] = { fecha: new Date().toISOString(), por: currentUser ? currentUser.id : '' };
+      else delete p.pagos[f];
+      saveState(true);
+      pfRefrescar();
+    };
+    window.pf97Toggle = pfToggleCampos;
+
+    function pfRefrescar() {
+      pfRender();
+      try { if (document.getElementById('view-calendar') && !document.getElementById('view-calendar').classList.contains('hidden')) renderCalendarView(); } catch (e) {}
+    }
+
+    // ---------- Para el Calendario maestro ----------
+    window.pf97EventosCalendario = function () {
+      return pfOcurrencias(pfScoped(), 1).map(o => ({ __pago: true, date: o.f, startTime: '', o }));
+    };
+    window.pf97HtmlCalendario = function (ev) {
+      const o = ev.o, p = o.p;
+      const todos = hasPerm('view_all_agendas') && adminViewingUserId === 'ALL';
+      const val = pfValor(p.valor);
+      return `<div class="p-3.5 rounded-xl border pf97-cal pf97-${o.e.k} flex justify-between items-start gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            ${todos ? `<span class="text-[10px] font-bold bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded">${pfEsc((pfNombreUsuario(p.userId) || '').split(' ')[0])}</span>` : ''}
+            <span class="pf97-tag">Pago ${pfEsc(String(p.frecuencia || '').toLowerCase())}</span>
+          </div>
+          <div class="font-bold text-sm text-slate-900">${pfEsc(p.nombre)}${val ? ' · ' + val : ''}</div>
+        </div>
+        <span class="pf97-chip">${o.e.t}</span>
+      </div>`;
+    };
+
+    // ---------- Avisos con sonido y notificación ----------
+    let pfAudio = null;
+    function pfAudioCtx() {
+      try {
+        if (!pfAudio) pfAudio = new (window.AudioContext || window.webkitAudioContext)();
+        if (pfAudio.state === 'suspended') pfAudio.resume();
+      } catch (e) { pfAudio = null; }
+      return pfAudio;
+    }
+    document.addEventListener('pointerdown', pfAudioCtx, { once: true, capture: true });
+    function pfCampana() {
+      const ac = pfAudioCtx();
+      if (!ac) return;
+      try {
+        [0, 0.28, 0.56].forEach((t, i) => {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = 'sine';
+          o.frequency.value = i === 1 ? 1046 : 880;
+          g.gain.setValueAtTime(0.0001, ac.currentTime + t);
+          g.gain.exponentialRampToValueAtTime(0.35, ac.currentTime + t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.45);
+          o.connect(g).connect(ac.destination);
+          o.start(ac.currentTime + t);
+          o.stop(ac.currentTime + t + 0.5);
+        });
+      } catch (e) {}
+    }
+    function pfToast(titulo, texto) {
+      const t = document.getElementById('pf97Toast');
+      if (!t) return;
+      document.getElementById('pf97ToastT').textContent = titulo;
+      document.getElementById('pf97ToastS').textContent = texto;
+      t.classList.remove('hidden');
+      clearTimeout(pfToast._t);
+      pfToast._t = setTimeout(() => t.classList.add('hidden'), 12000);
+    }
+    function pfLeerAvisos() { try { return JSON.parse(localStorage.getItem(PF_AVISO_KEY) || '{}') || {}; } catch (e) { return {}; } }
+    function pfAvisar(lista, forzar) {
+      const titulo = lista.length === 1 ? 'Pago pendiente' : `${lista.length} pagos pendientes`;
+      const texto = lista.map(o => `${o.p.nombre}: ${o.e.t.toLowerCase()}`).join(' · ');
+      pfCampana();
+      pfToast(titulo, texto);
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const n = new Notification('DHOGAR · ' + titulo, { body: texto, tag: 'dhogar-pagos', renotify: true, requireInteraction: true });
+          n.onclick = () => { window.focus(); try { switchTab('agenda'); } catch (e) {} n.close(); };
+        }
+      } catch (e) {}
+    }
+    function pfRevisar() {
+      if (!currentUser) return;
+      const mine = pfMisPendientes();
+      pfRenderAviso();
+      if (!mine.length) return;
+      const reg = pfLeerAvisos();
+      const ahora = Date.now();
+      const tocan = mine.filter(o => {
+        const k = currentUser.id + '|' + o.p.id + '|' + o.f;
+        const cada = (Number(o.p.repetirMin) || 120) * 60000;
+        return !reg[k] || (ahora - reg[k]) >= cada;
+      });
+      if (!tocan.length) return;
+      tocan.forEach(o => { reg[currentUser.id + '|' + o.p.id + '|' + o.f] = ahora; });
+      // limpiar registros viejos
+      Object.keys(reg).forEach(k => { if (ahora - reg[k] > 90 * 86400000) delete reg[k]; });
+      try { localStorage.setItem(PF_AVISO_KEY, JSON.stringify(reg)); } catch (e) {}
+      pfAvisar(tocan);
+    }
+    window.pf97ProbarAviso = function () {
+      const mine = pfMisPendientes();
+      if (mine.length) pfAvisar(mine);
+      else { pfCampana(); pfToast('Sin pagos pendientes', 'Así suena y se ve el aviso. Todo está al día.'); }
+    };
+    window.pf97ActivarNotif = function () {
+      pfAudioCtx();
+      if (!('Notification' in window)) { alert('Este navegador no permite notificaciones. Los avisos saldrán dentro de la app con sonido.'); return; }
+      Notification.requestPermission().then(() => pfRenderAviso());
+    };
+
+    // ---------- Enganches con la app ----------
+    let pfUltimoUsuario = null;
+    const pfRenderTasksOrig = window.renderTasks;
+    if (typeof pfRenderTasksOrig === 'function') {
+      window.renderTasks = function () {
+        const r = pfRenderTasksOrig.apply(this, arguments);
+        try { pfRender(); } catch (e) { console.warn('[v97] pagos', e); }
+        if (currentUser && currentUser.id !== pfUltimoUsuario) {
+          pfUltimoUsuario = currentUser.id;
+          setTimeout(() => { try { pfRevisar(); } catch (e) {} }, 2500);
+        }
+        return r;
+      };
+    }
+    const sel = document.getElementById('pf97MesSel');
+    if (sel) { sel.innerHTML = PF_MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join(''); sel.value = String(new Date().getMonth() + 1); }
+    setTimeout(() => { try { pfRender(); pfRevisar(); } catch (e) {} }, 3000);
+    setInterval(() => { try { pfRevisar(); } catch (e) {} }, 60000);
+    let pfUltimoDia = pfHoyStr();
+    setInterval(() => { if (pfHoyStr() !== pfUltimoDia) { pfUltimoDia = pfHoyStr(); try { pfRender(); } catch (e) {} } }, 300000);
+    window.pf97Revisar = pfRevisar;
+  })();
   </script>
 </body>
 </html>
