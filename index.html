@@ -3422,7 +3422,8 @@
       collection,
       query,
       where,
-      deleteField
+      deleteField,
+      runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -3708,7 +3709,95 @@
       try { return !!localStorage.getItem(CLOUD_PENDING_KEY); } catch (e) { return false; }
     }
 
+    // v98: usuarios, actividades, pendientes, horas extra y pagos fijos se FUSIONAN por id con lo que hay en la
+    // nube (antes cada equipo reemplazaba la lista completa: un equipo con una copia vieja borró el usuario de
+    // Sara Muñoz). Solo se quita un registro si alguien lo borró de verdad (marca en _borrados).
+    const FUSION_COLS_V98 = ['users', 'tasks', 'todos', 'overtimeRecords', 'pagosFijos'];
+    const SINC_KEY_V98 = 'dhogar_sinc_v98';
+    let sincV98 = null; // { coleccion: { id: hash } } = lo último que este equipo vio en la nube o subió
+    try { const g = localStorage.getItem(SINC_KEY_V98); if (g) sincV98 = JSON.parse(g); } catch (e) { sincV98 = null; }
+    const hashItemV98 = (it) => hashTexto(JSON.stringify(it));
+    function recordarSincV98(data) {
+      const m = {};
+      FUSION_COLS_V98.forEach(c => {
+        m[c] = {};
+        (Array.isArray(data?.[c]) ? data[c] : []).forEach(it => { if (it && it.id != null) m[c][it.id] = hashItemV98(it); });
+      });
+      sincV98 = m;
+      try { localStorage.setItem(SINC_KEY_V98, JSON.stringify(m)); } catch (e) {}
+    }
+    function unirBorradosV98(a, b) {
+      const out = {};
+      const limite = Date.now() - 180 * 86400000;
+      FUSION_COLS_V98.forEach(c => {
+        const x = { ...((a && a[c]) || {}) };
+        Object.entries((b && b[c]) || {}).forEach(([id, ts]) => { if (!x[id] || ts > x[id]) x[id] = ts; });
+        Object.keys(x).forEach(id => { if (!(x[id] > limite)) delete x[id]; });
+        out[c] = x;
+      });
+      return out;
+    }
+    // Lo que este equipo tenía sincronizado y ya no tiene = lo borró alguien aquí
+    function marcarBorradosLocalesV98(stateObj) {
+      if (!sincV98) return;
+      const b = stateObj._borrados = unirBorradosV98(stateObj._borrados, {});
+      FUSION_COLS_V98.forEach(c => {
+        const ids = new Set((Array.isArray(stateObj[c]) ? stateObj[c] : []).map(it => it && it.id).filter(id => id != null));
+        Object.keys(sincV98[c] || {}).forEach(id => { if (!ids.has(id) && !b[c][id]) b[c][id] = Date.now(); });
+      });
+    }
+    function fusionarColV98(c, local, remoto, borrados) {
+      local = Array.isArray(local) ? local : [];
+      remoto = Array.isArray(remoto) ? remoto : [];
+      const bor = (borrados && borrados[c]) || {};
+      const sinc = (sincV98 && sincV98[c]) || {};
+      const locMap = new Map();
+      local.forEach(it => { if (it && it.id != null) locMap.set(String(it.id), it); });
+      const vistos = new Set();
+      const out = [];
+      remoto.forEach(r => {
+        if (!r || r.id == null) return;
+        const id = String(r.id);
+        if (vistos.has(id) || bor[id]) return;
+        vistos.add(id);
+        const l = locMap.get(id);
+        if (l) out.push(sinc[id] !== hashItemV98(l) ? l : r); // cambiado aquí: gana lo de este equipo
+        else out.push(r);
+      });
+      local.forEach(l => {
+        if (!l || l.id == null) return;
+        const id = String(l.id);
+        if (vistos.has(id) || bor[id]) return;
+        vistos.add(id);
+        out.push(l);
+      });
+      // registros sin id: se conservan los del lado que los tenga
+      const sinIdL = local.filter(it => !it || it.id == null), sinIdR = remoto.filter(it => !it || it.id == null);
+      return out.concat(sinIdL.length ? sinIdL : sinIdR);
+    }
+    function fusionarConNubeV98(localObj, remotoObj) {
+      const borrados = unirBorradosV98(localObj._borrados, remotoObj && remotoObj._borrados);
+      const res = { _borrados: borrados };
+      FUSION_COLS_V98.forEach(c => { res[c] = fusionarColV98(c, localObj[c], remotoObj ? remotoObj[c] : [], borrados); });
+      return res;
+    }
+    function aplicarFusionLocalV98(fus) {
+      const st = window.__getLocalStateForCloud ? window.__getLocalStateForCloud() : null;
+      if (!st) return false;
+      let cambio = false;
+      FUSION_COLS_V98.forEach(c => {
+        if (JSON.stringify(st[c] || []) !== JSON.stringify(fus[c] || [])) {
+          st[c] = c === 'users' && typeof normalizeUserRecord === 'function' ? fus[c].map(u => normalizeUserRecord(u)) : fus[c];
+          cambio = true;
+        }
+      });
+      st._borrados = fus._borrados;
+      if (cambio && typeof window.__refrescarTrasFusionV98 === 'function') { try { window.__refrescarTrasFusionV98(); } catch (e) { console.warn('[v98] refrescar', e); } }
+      return cambio;
+    }
+
     async function writeSplitStateToCloud(stateObj, forzarTodo = false) {
+      marcarBorradosLocalesV98(stateObj);
       const { mainPayload, invoiceChunks, pachibaPayload, analyticsPayload, analyticsFullJson } = buildSplitPayloads(stateObj);
       const nowIso = new Date().toISOString();
       const mutTs = window.__lastLocalMutationTs;
@@ -3743,7 +3832,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v97';
+      mainPayload._appVersion = 'v98';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -3764,10 +3853,20 @@
       await Promise.all(cambios.map(([key, ref, data]) =>
         conDoc(key, setDoc(ref, { ...data, _updatedAt: nowIso, _localMutationTs: mutTs }))
       ));
-      await conDoc("main_state", setDoc(STATE_DOC_REF, { ...mainPayload, _updatedAt: nowIso, _localMutationTs: mutTs }));
+      // v98: main_state se escribe leyendo primero la nube y fusionando usuarios/actividades (transacción),
+      // así un equipo con una copia vieja ya no borra lo que otro creó.
+      let payloadFinal = mainPayload;
+      await conDoc("main_state", runTransaction(db, async (tx) => {
+        const snapTx = await tx.get(STATE_DOC_REF);
+        const fus = fusionarConNubeV98(mainPayload, snapTx.exists() ? snapTx.data() : null);
+        payloadFinal = { ...mainPayload, ...fus };
+        tx.set(STATE_DOC_REF, { ...payloadFinal, _updatedAt: nowIso, _localMutationTs: mutTs });
+      }));
+      recordarSincV98(payloadFinal);
+      const traiaOtros = aplicarFusionLocalV98(payloadFinal);
 
       cambios.forEach(([key, , , hsh]) => { lastWrittenHash[key] = hsh; });
-      lastWrittenHash.main_state = mainHash;
+      lastWrittenHash.main_state = traiaOtros ? hashTexto(JSON.stringify(payloadFinal)) : mainHash;
       window.__nubeMeta = {
         analyticsStamp: mainPayload._analyticsFullStamp, analyticsChunks: mainPayload._analyticsFullChunks,
         analyticsHay: protegerAnalytics || !sinAnalyticsLocal,
@@ -3909,6 +4008,29 @@
       }
     };
 
+    // v98: antes de aplicar lo que llega de la nube, se fusiona con lo de este equipo. Devuelve true si la nube
+    // no tenía algo que este equipo sí (hay que volver a subirlo).
+    function prepararRemotoV98(merged, fusionar) {
+      try {
+        const st = window.__getLocalStateForCloud ? window.__getLocalStateForCloud() : null;
+        if (!st || !fusionar) {
+          recordarSincV98(merged);
+          if (st) st._borrados = unirBorradosV98(st._borrados, merged._borrados);
+          return false;
+        }
+        const fus = fusionarConNubeV98(st, merged);
+        let falta = false;
+        FUSION_COLS_V98.forEach(c => {
+          if (JSON.stringify(fus[c] || []) !== JSON.stringify(Array.isArray(merged[c]) ? merged[c] : [])) falta = true;
+        });
+        recordarSincV98(merged);
+        Object.assign(merged, fus);
+        if (!merged.users || !merged.users.length) delete merged.users;
+        st._borrados = fus._borrados;
+        return falta;
+      } catch (e) { console.warn('[v98] fusión con nube', e); return false; }
+    }
+
     window.__initCloudSync = async function() {
       clearTimeout(cloudInitRetryTimer);
       let errorEscrituraInicial = null;
@@ -3925,6 +4047,7 @@
 
         if (snapMain.exists() && !localGana && window.__applyCloudState) {
           const merged = await leerEstadoCompletoNube(snapMain.data());
+          const faltabaEnNubeV98 = prepararRemotoV98(merged, !!sincV98);
           try {
             isApplyingRemote = true;
             window.__applyCloudState(merged, true);
@@ -3934,6 +4057,9 @@
             isApplyingRemote = false;
           }
           cloudInitDone = true;
+          if (faltabaEnNubeV98) {
+            setTimeout(() => { if (window.__pushStateToCloud) window.__pushStateToCloud(window.__getLocalStateForCloud(), true); }, 2000);
+          }
           // v83: si este equipo tiene datos que la nube no tiene (productos, clientes, facturas, meses
           // recalculados), se suben ya para que los demás usuarios los vean.
           if (window.__getLocalStateForCloud && sembrarHashesDesdeNube(window.__getLocalStateForCloud(), merged.__traia || {})) {
@@ -3969,10 +4095,37 @@
         onSnapshot(STATE_DOC_REF, async (docSnap) => {
           if (!docSnap.exists()) return;
           if (docSnap.metadata.hasPendingWrites) return;
-          if (Date.now() - window.__lastLocalMutationTs < 5000) return;
+          if (Date.now() - window.__lastLocalMutationTs < 5000) {
+            // v98: antes este cambio de otro equipo se perdía para siempre; ahora se vuelve a mirar en unos segundos
+            clearTimeout(window.__reintentoSnapV98);
+            window.__reintentoSnapV98 = setTimeout(revisarNubeDiferidoV98, 6000);
+            return;
+          }
           const remoteMain = docSnap.data();
           if (Number(remoteMain._localMutationTs) === Number(window.__lastLocalMutationTs)) return; // es mi propia escritura
+          await procesarRemotoV98(remoteMain);
+        }, (err) => {
+          console.error("Snapshot error:", err);
+          updateCloudIndicator(false, "Sin conexión a la nube", err?.message || String(err));
+        });
+
+        async function revisarNubeDiferidoV98() {
+          if (Date.now() - window.__lastLocalMutationTs < 5000) {
+            window.__reintentoSnapV98 = setTimeout(revisarNubeDiferidoV98, 6000);
+            return;
+          }
+          try {
+            const sn = await getDoc(STATE_DOC_REF);
+            if (!sn.exists()) return;
+            const rm = sn.data();
+            if (Number(rm._localMutationTs) === Number(window.__lastLocalMutationTs)) return;
+            await procesarRemotoV98(rm);
+          } catch (e) { console.warn('[v98] revisión diferida de la nube', e); }
+        }
+
+        async function procesarRemotoV98(remoteMain) {
           const merged = await leerEstadoCompletoNube(remoteMain);
+          const faltabaEnNubeV98 = prepararRemotoV98(merged, true);
           isApplyingRemote = true;
           try {
             if (window.__applyCloudState) window.__applyCloudState(merged, false);
@@ -3987,12 +4140,12 @@
               writeSplitStateToCloud(window.__getLocalStateForCloud()).then(() => console.info('[v84] Datos que faltaban en la nube: subidos de nuevo.'))
                 .catch(e => { console.error('[v84] No se pudieron volver a subir:', e); marcarPendiente(true); });
             }, 3000);
+          } else if (faltabaEnNubeV98) {
+            // v98: la nube llegó sin registros que este equipo sí tiene (p. ej. un equipo con versión vieja los quitó)
+            setTimeout(() => { if (window.__pushStateToCloud) window.__pushStateToCloud(window.__getLocalStateForCloud(), true); }, 3000);
           }
           updateCloudIndicator(true, "Nube conectada • En vivo");
-        }, (err) => {
-          console.error("Snapshot error:", err);
-          updateCloudIndicator(false, "Sin conexión a la nube", err?.message || String(err));
-        });
+        }
       } catch (err) {
         console.error("Error inicializando nube:", err);
         cloudInitFallo = true;
@@ -23582,7 +23735,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v97';
+    const DHOGAR_VERSION = 'v98';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -28094,6 +28247,72 @@ function _pachibaFormatoCOP(n) {
     let pfUltimoDia = pfHoyStr();
     setInterval(() => { if (pfHoyStr() !== pfUltimoDia) { pfUltimoDia = pfHoyStr(); try { pfRender(); } catch (e) {} } }, 300000);
     window.pf97Revisar = pfRevisar;
+  })();
+  </script>
+<script>
+  // v98: (1) refresca la pantalla cuando la fusión con la nube trae usuarios/actividades de otros equipos;
+  // (2) devuelve usuarios que se perdieron por la sobrescritura de un equipo con copia vieja: si hay actividades,
+  // pendientes o pagos de un usuario que ya no está (y nadie lo borró), se vuelve a crear con el MISMO id,
+  // así sus actividades vuelven a quedar a su nombre. Clave inicial: la de siempre; el admin la cambia en Usuarios.
+  (function () {
+    const NOMBRES_RECUPERAR_V98 = { 'user_1797433861772': { name: 'Sara Muñoz', username: 'sara.munoz' } };
+
+    window.__refrescarTrasFusionV98 = function () {
+      try { guardarLocalSeguro(); } catch (e) {}
+      if (typeof currentUser === 'undefined' || !currentUser) return;
+      const refreshed = (state.users || []).find(u => u.id === currentUser.id);
+      if (refreshed) currentUser = refreshed;
+      try { if (currentUser.role === 'admin') populateUserSelectors(); } catch (e) {}
+      try { updateBadges(); renderTodos(); renderTasks(); } catch (e) {}
+      try { renderPantallaActualV80(); } catch (e) {}
+    };
+
+    function slugV98(t) {
+      return String(t || 'usuario').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '') || 'usuario';
+    }
+
+    window.restaurarUsuariosPerdidosV98 = function () {
+      if (!Array.isArray(state.users) || !state.users.length) return 0;
+      const ids = new Set(state.users.map(u => u.id));
+      const borrados = (state._borrados && state._borrados.users) || {};
+      const huerfanos = new Map();
+      const revisar = (lista, tipo) => (Array.isArray(lista) ? lista : []).forEach(it => {
+        const uid = it && it.userId;
+        if (!uid || ids.has(uid) || borrados[uid]) return;
+        if (!huerfanos.has(uid)) huerfanos.set(uid, []);
+        huerfanos.get(uid).push(tipo);
+      });
+      revisar(state.tasks, 'actividad'); revisar(state.todos, 'pendiente'); revisar(state.pagosFijos, 'pago');
+      if (!huerfanos.size) return 0;
+      huerfanos.forEach((tipos, uid) => {
+        const conocido = NOMBRES_RECUPERAR_V98[uid] || {};
+        const name = conocido.name || 'Usuario recuperado';
+        let base = conocido.username || slugV98(name), username = base, n = 2;
+        while (state.users.some(u => u.username && u.username.toLowerCase() === username)) username = base + n++;
+        state.users.push(normalizeUserRecord({
+          id: uid, name, username, password: CLAVE_INICIAL_HASH, role: 'employee', cargo: 'Por definir',
+          isPayrollOnly: false, recuperadoV98: new Date().toISOString()
+        }));
+        console.info('[v98] Usuario recuperado:', name, uid, '(' + tipos.length + ' registros)');
+      });
+      return huerfanos.size;
+    };
+
+    const aplicarOriginal = window.__applyCloudState;
+    window.__applyCloudState = function (remoteData, isInitial) {
+      aplicarOriginal(remoteData, isInitial);
+      try {
+        const n = window.restaurarUsuariosPerdidosV98();
+        if (n > 0) {
+          try { populateUserSelectors(); renderUsersList(); } catch (e) {}
+          setTimeout(() => { try { saveState(true); } catch (e) {} }, 2500);
+          if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') {
+            try { triggerReminder('👤 Usuario recuperado', 'Se volvió a crear un usuario que se había perdido en la nube, con sus actividades. Revisa su clave y permisos en Usuarios.'); } catch (e) {}
+          }
+        }
+      } catch (e) { console.warn('[v98] restaurar usuarios', e); }
+    };
   })();
   </script>
 </body>
