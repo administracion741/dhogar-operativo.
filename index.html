@@ -156,6 +156,13 @@
 .pf97-vacio{font-size:12px;color:#94a3b8;text-align:center;padding:10px 0}
 .pf97-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1}
 .pf97-form label{display:block;font-size:11px;font-weight:600;color:#475569}
+.pf97-form label.hidden{display:none}
+.ag101-busca{position:relative;margin-top:12px}
+.ag101-busca input{width:100%;font-size:14px;border:1px solid #cbd5e1;border-radius:10px;padding:9px 36px 9px 34px;background:#fff}
+.ag101-busca input:focus{outline:2px solid #6366f1;outline-offset:1px}
+.ag101-busca .ag101-lupa{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:13px}
+.ag101-busca button{position:absolute;right:6px;top:50%;transform:translateY(-50%);color:#94a3b8;padding:4px 8px}
+.ag101-fecha{font-size:12px;font-weight:700;color:#334155;text-transform:uppercase;margin:14px 0 6px;border-left:3px solid #6366f1;padding-left:8px}
 .pf97-form input,.pf97-form select{width:100%;font-size:13px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px;background:#fff;margin-top:2px}
 .pf97-w{grid-column:1/-1}
 .pf97-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;border-radius:12px;padding:10px 14px;font-size:13px}
@@ -849,6 +856,12 @@
                 <button onclick="setDateFilter('history')" id="filter-history" class="date-filter-btn bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Historial</button>
                 <input type="date" id="customDateFilter" onchange="setDateFilter('custom')" class="text-xs border border-slate-300 rounded-lg px-2 py-1.5 text-slate-700" title="Elegir fecha específica" />
               </div>
+            </div>
+
+            <div class="ag101-busca">
+              <i class="fa-solid fa-magnifying-glass ag101-lupa"></i>
+              <input type="search" id="agendaBuscarV101" placeholder="Buscar actividad en toda la agenda (nombre, área, descripción...)" oninput="renderTasks()" autocomplete="off" />
+              <button type="button" id="agendaBuscarLimpiarV101" class="hidden" title="Borrar búsqueda" onclick="document.getElementById('agendaBuscarV101').value='';renderTasks()"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div id="tasksContainer" class="mt-4 space-y-3"></div>
@@ -3870,7 +3883,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v100';
+      mainPayload._appVersion = 'v101';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -7931,6 +7944,14 @@
       renderTasks();
     }
 
+    function normalizarBusquedaV101(t) {
+      return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    function textoBusquedaAgendaV101() {
+      const el = document.getElementById('agendaBuscarV101');
+      return el ? normalizarBusquedaV101(el.value.trim()) : '';
+    }
+
     function getFilteredTasks() {
       const today = getLocalDateStr(0);
       const tomorrow = getLocalDateStr(1);
@@ -7939,6 +7960,20 @@
       const viewSuffix = (currentUser && hasPerm('view_all_agendas'))
         ? (adminViewingUserId === 'ALL' ? ' — Todo el Equipo' : ` — ${getUserById(adminViewingUserId).name}`)
         : '';
+
+      // v101: buscador; con texto busca en TODAS las fechas (sin importar el filtro de día)
+      const qV101 = textoBusquedaAgendaV101();
+      const limpiarV101 = document.getElementById('agendaBuscarLimpiarV101');
+      if (limpiarV101) limpiarV101.classList.toggle('hidden', !qV101);
+      if (qV101) {
+        const palabras = qV101.split(/\s+/).filter(Boolean);
+        const res = scoped.filter(t => {
+          const campos = normalizarBusquedaV101([t.title, t.category, t.description, t.tools, t.deliverable, t.frequency, t.priority, (getUserById(t.userId) || {}).name].filter(Boolean).join(' '));
+          return palabras.every(w => campos.includes(w));
+        });
+        document.getElementById('agendaViewHeading').textContent = `Búsqueda: "${(document.getElementById('agendaBuscarV101') || {}).value.trim()}" · ${res.length} ${res.length === 1 ? 'actividad' : 'actividades'}${viewSuffix}`;
+        return res.sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(a.startTime || '').localeCompare(String(b.startTime || '')));
+      }
 
       let filtered = [];
       if (currentDateFilter === 'today') {
@@ -8133,6 +8168,18 @@
       const container = document.getElementById('tasksContainer');
       const tasks = getFilteredTasks();
       updateDayStats();
+
+      // v101: resultados de búsqueda agrupados por fecha
+      if (textoBusquedaAgendaV101()) {
+        if (!tasks.length) {
+          container.innerHTML = `<div class="text-center py-10 border-2 border-dashed border-slate-200 rounded-xl"><i class="fa-solid fa-magnifying-glass text-3xl text-slate-300 mb-2"></i><p class="text-sm font-medium text-slate-500">No se encontró ninguna actividad con esa búsqueda.</p></div>`;
+          return;
+        }
+        const grupos = {};
+        tasks.forEach(t => { (grupos[t.date] = grupos[t.date] || []).push(t); });
+        container.innerHTML = Object.keys(grupos).map(d => `<div class="ag101-fecha">${formatDateHuman(d)}</div><div class="space-y-2.5">${grupos[d].map((t, i) => renderTaskCard(t, i, grupos[d].length)).join('')}</div>`).join('');
+        return;
+      }
 
       if (tasks.length === 0) {
         container.innerHTML = `
@@ -23797,7 +23844,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v100';
+    const DHOGAR_VERSION = 'v101';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
