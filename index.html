@@ -2444,10 +2444,10 @@
               <span>Solo con existencia (&gt;0)</span>
             </label>
             <span id="prodSinVentaResumen" class="hidden text-[11px] font-bold text-amber-200"></span>
-            <button type="button" onclick="descargarProductosFiltradosV95('excel')" class="px-3 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-black transition flex items-center gap-1.5" title="Descarga en Excel exactamente la lista con los filtros aplicados">
+            <button type="button" onclick="descargarProductosFiltradosV95('excel')" class="px-3 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-black transition flex items-center gap-1.5" title="Descarga en Excel exactamente la lista de la pestaña abierta, con los filtros aplicados">
               <i class="fa-solid fa-file-excel"></i><span>Lista filtrada Excel</span>
             </button>
-            <button type="button" onclick="descargarProductosFiltradosV95('pdf')" class="px-3 py-2 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-xl text-xs font-black transition flex items-center gap-1.5" title="Abre la lista filtrada lista para imprimir o guardar como PDF">
+            <button type="button" onclick="descargarProductosFiltradosV95('pdf')" class="px-3 py-2 bg-sky-400 hover:bg-sky-300 text-slate-950 rounded-xl text-xs font-black transition flex items-center gap-1.5" title="Abre la lista de la pestaña abierta, con los filtros aplicados, para imprimir o guardar como PDF">
               <i class="fa-solid fa-file-pdf"></i><span>Lista filtrada PDF</span>
             </button>
           </div>
@@ -3675,7 +3675,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v95';
+      mainPayload._appVersion = 'v96';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -23507,7 +23507,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v95';
+    const DHOGAR_VERSION = 'v96';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -24687,6 +24687,7 @@ function _pachibaFormatoCOP(n) {
     }
 
     function cambiarSubTabProductos(subTab) {
+      window.__prodSubTabV96 = subTab;
       ['estrellas', 'dura_rotacion', 'reabastecimiento', 'explorador'].forEach(t => {
         const sec = document.getElementById('vista_prod_' + t);
         const btn = document.getElementById('subtab_prod_' + t);
@@ -25204,6 +25205,7 @@ function _pachibaFormatoCOP(n) {
         return true;
       });
       window.__prodFiltradosV95 = items;
+      window.__prodListasV96 = { estrellas: [], dura_rotacion: [], reabastecimiento: [], explorador: [] };
       const resSV = document.getElementById('prodSinVentaResumen');
       if (resSV) {
         if (sinVentaFilter === 'ALL') { resSV.classList.add('hidden'); resSV.textContent = ''; }
@@ -25267,11 +25269,14 @@ function _pachibaFormatoCOP(n) {
         if (ordenCampo === 'stock' || ordenCampo === 'cobertura' || ordenCampo === 'unds' || ordenCampo === 'cop') return sortProductosFn(a, b);
         return ((a.valorInventario - b.valorInventario) * mult) || (b.stock - a.stock);
       });
+      window.__prodListasV96.estrellas = vendidos;
+      window.__prodListasV96.dura_rotacion = duraRotList;
       const capEstancado = duraRotList.reduce((s, x) => s + x.valorInventario, 0);
       const alertasCompra = items.filter(x => x.requiereCompra).sort((a, b) => {
         if (ordenCampo === 'stock' || ordenCampo === 'unds' || ordenCampo === 'cop') return sortProductosFn(a, b);
         return (a.diasCobertura - b.diasCobertura) * (ordenCampo === 'cobertura' ? mult : 1);
       });
+      window.__prodListasV96.reabastecimiento = alertasCompra;
 
       let acum = 0;
       let paretoCount = 0;
@@ -25446,6 +25451,7 @@ function _pachibaFormatoCOP(n) {
         .filter(p => !soloConStock || p.stock > 0)
         .filter(p => !q || p.ref.toLowerCase().includes(q) || p.nombre.toLowerCase().includes(q) || p.asesorLider.toLowerCase().includes(q))
         .sort(sortProductosFn);
+      window.__prodListasV96.explorador = filtrados;
 
       const pgExp = Math.min(window.__prodPages.explorador || 1, Math.max(1, Math.ceil(filtrados.length / PAGE_SIZE_PROD)));
       const sliceExp = filtrados.slice((pgExp - 1) * PAGE_SIZE_PROD, pgExp * PAGE_SIZE_PROD);
@@ -25511,10 +25517,16 @@ function _pachibaFormatoCOP(n) {
     }
 
     function descargarProductosFiltradosV95(formato) {
-      if (!window.__prodFiltradosV95) renderProductosInteligenciaView();
-      const lista = window.__prodFiltradosV95 || [];
-      if (lista.length === 0) { alert('No hay productos con los filtros elegidos.'); return; }
-      const filtros = descripcionFiltrosProductosV95();
+      if (!window.__prodListasV96) renderProductosInteligenciaView(false);
+      // v96: se descarga exactamente lo que muestra la pestaña abierta
+      const tab = window.__prodSubTabV96 || 'estrellas';
+      const nombresTab = { estrellas: 'Más vendidos (solo con ventas en el periodo)', dura_rotacion: 'Dura rotación / estancados', reabastecimiento: 'Alertas de reabastecimiento', explorador: 'Buscador completo' };
+      const lista = (window.__prodListasV96 || {})[tab] || [];
+      if (lista.length === 0) { alert('La pestaña abierta no tiene productos con los filtros elegidos.'); return; }
+      let filtros = 'Pestaña: ' + (nombresTab[tab] || tab) + ' • ' + descripcionFiltrosProductosV95();
+      const qBus = (document.getElementById('prodSearchInput')?.value || '').trim();
+      if (tab === 'explorador' && qBus) filtros += ' • Búsqueda: ' + qBus;
+      if (tab === 'explorador' && document.getElementById('prodSoloConStockCheck')?.checked) filtros += ' • Solo con existencia';
       const fecha = getLocalDateStr(0);
       const clasif = p => p.esDuraRotacion ? 'Dura Rotación' : (p.requiereCompra ? 'Comprar Stock' : 'Rotación Sana');
       const filas = lista.map((p, i) => ({
