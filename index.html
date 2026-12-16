@@ -3870,7 +3870,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v99';
+      mainPayload._appVersion = 'v100';
 
       const cambios = [];
       docs.forEach(([key, ref, data]) => {
@@ -23797,7 +23797,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v99';
+    const DHOGAR_VERSION = 'v100';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -28003,7 +28003,9 @@ function _pachibaFormatoCOP(n) {
           pfFechasMes(p, y, m).forEach(f => {
             const creado = (p.creado || '').slice(0, 10);
             const pagado = p.pagos && p.pagos[f];
-            if (!pagado && creado && f < creado) return;
+            // v100: el vencimiento del mes en que se creó el pago SÍ cuenta (sale vencido hasta darle OK);
+            // solo se ignoran los de meses anteriores a la creación.
+            if (!pagado && creado && f.slice(0, 7) < creado.slice(0, 7)) return;
             if (k < 0 && pagado) return;
             if (k < 0 && f >= hoy) return;
             out.push({ p, f, pagado, e: pfEstado(p, f, hoy) });
