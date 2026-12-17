@@ -3895,7 +3895,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v103';
+      mainPayload._appVersion = 'v104';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -7790,7 +7790,7 @@
       task.deliverable = document.getElementById('editDeliverable').value.trim();
       task.description = document.getElementById('editDesc').value.trim();
       // v103: si una diaria se cambia a otra frecuencia, de nombre o de persona, la de antes deja de repetirse
-      if (antesV103.frequency === 'Diaria' && (task.frequency !== 'Diaria' || task.userId !== antesV103.userId
+      if (esRepetidaV104(antesV103.frequency) && (task.frequency !== antesV103.frequency || task.userId !== antesV103.userId
         || String(task.title).trim().toLowerCase() !== String(antesV103.title || '').trim().toLowerCase())) {
         dejarDeRepetirV103(antesV103.userId, antesV103.title, task.id);
       }
@@ -7860,7 +7860,7 @@
       if (!task) return;
       // v103: si es una actividad que se repite cada día, preguntar si se quita solo hoy o deja de repetirse;
       // antes, al borrarla, la Agenda la volvía a crear enseguida a partir de las de días anteriores.
-      if (historialDiariaV103(task.userId, task.title, task.id).length || task.frequency === 'Diaria') {
+      if (historialDiariaV103(task.userId, task.title, task.id).length || esRepetidaV104(task.frequency)) {
         preguntarBorrarDiariaV103(task);
         return;
       }
@@ -7877,10 +7877,16 @@
       renderTasks();
     }
 
+    // v104: las semanales también se repiten (cada semana el mismo día de la semana)
+    function esRepetidaV104(f) { return f === 'Diaria' || f === 'Semanal'; }
+    function diaSemanaV104(fecha) {
+      const p = String(fecha || '').split('-').map(Number);
+      return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]).getDay() : -1;
+    }
     // v103: actividades diarias de días anteriores (mismo usuario y nombre) de donde se crea la de cada día
     function historialDiariaV103(userId, title, exceptoId) {
       const key = String(title || '').trim().toLowerCase();
-      return (state.tasks || []).filter(t => t.id !== exceptoId && t.userId === userId && t.frequency === 'Diaria'
+      return (state.tasks || []).filter(t => t.id !== exceptoId && t.userId === userId && esRepetidaV104(t.frequency)
         && String(t.title || '').trim().toLowerCase() === key);
     }
     function dejarDeRepetirV103(userId, title, exceptoId) {
@@ -7897,10 +7903,11 @@
       caja.style.cssText = 'background:#fff;border-radius:14px;max-width:420px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:inherit;color:#1e293b';
       const titulo = document.createElement('h3');
       titulo.style.cssText = 'font-size:17px;font-weight:700;margin:0 0 8px';
-      titulo.textContent = 'Eliminar actividad diaria';
+      const semanalV104 = task.frequency === 'Semanal';
+      titulo.textContent = semanalV104 ? 'Eliminar actividad semanal' : 'Eliminar actividad diaria';
       const texto = document.createElement('p');
       texto.style.cssText = 'font-size:14px;margin:0 0 16px;line-height:1.45;color:#475569';
-      texto.textContent = '"' + task.title + '" se repite todos los días. ¿Qué quieres hacer?';
+      texto.textContent = '"' + task.title + '" se repite ' + (semanalV104 ? 'cada semana' : 'todos los días') + '. ¿Qué quieres hacer?';
       caja.appendChild(titulo); caja.appendChild(texto);
       const boton = (txt, bg, color, fn) => {
         const b = document.createElement('button');
@@ -7914,7 +7921,7 @@
         dejarDeRepetirV103(task.userId, task.title, task.id);
         borrarTareaV103(task.id);
       });
-      boton('Quitarla solo hoy (mañana vuelve a salir)', '#fff', '#1e293b', () => {
+      boton(semanalV104 ? 'Quitarla solo hoy (la próxima semana vuelve a salir)' : 'Quitarla solo hoy (mañana vuelve a salir)', '#fff', '#1e293b', () => {
         const hoy = getLocalDateStr(0);
         historialDiariaV103(task.userId, task.title, task.id).forEach(t => { t.saltarDiaV103 = hoy; });
         borrarTareaV103(task.id);
@@ -7967,7 +7974,7 @@
       task.actualEndTime = new Date().toTimeString().slice(0, 5);
       task.status = 'completed';
       // v99: al finalizar una diaria atrasada, aparece de una vez la de hoy
-      if (task.frequency === 'Diaria' && task.originalDate && task.originalDate < getLocalDateStr(0)) {
+      if (esRepetidaV104(task.frequency) && task.originalDate && task.originalDate < getLocalDateStr(0)) {
         try { autoCarryOverAndDaily(); } catch (e) { console.warn('[v99] diaria de hoy', e); }
       }
       saveState();
@@ -9265,11 +9272,21 @@
         const seenTitles = new Set();
         // v103: "Quitarla solo hoy" (saltarDiaV103) y "que NO se repita más" (noRepetirV103)
         state.tasks.forEach(t => {
-          if (t.userId === user.id && t.frequency === 'Diaria' && t.saltarDiaV103 === today) seenTitles.add(String(t.title || '').trim().toLowerCase());
+          if (t.userId === user.id && esRepetidaV104(t.frequency) && t.saltarDiaV103 === today) seenTitles.add(String(t.title || '').trim().toLowerCase());
         });
+        // v104: una semanal sale el mismo día de la semana de la última vez que se hizo (su fecha original)
+        const diaHoyV104 = diaSemanaV104(today);
+        const semanalesVistasV104 = new Set();
         const sortedHistory = state.tasks
-          .filter(t => t.userId === user.id && t.frequency === 'Diaria' && fechaReal(t) < today && t.status === 'completed' && !t.noRepetirV103)
-          .sort((a, b) => fechaReal(b).localeCompare(fechaReal(a)));
+          .filter(t => t.userId === user.id && esRepetidaV104(t.frequency) && fechaReal(t) < today && t.status === 'completed' && !t.noRepetirV103)
+          .sort((a, b) => fechaReal(b).localeCompare(fechaReal(a)))
+          .filter(t => {
+            if (t.frequency !== 'Semanal') return true;
+            const k = String(t.title || '').trim().toLowerCase();
+            if (semanalesVistasV104.has(k)) return false;
+            semanalesVistasV104.add(k);
+            return diaSemanaV104(fechaReal(t)) === diaHoyV104;
+          });
 
         sortedHistory.forEach((tpl, index) => {
           const key = tpl.title.trim().toLowerCase();
@@ -23965,7 +23982,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v103';
+    const DHOGAR_VERSION = 'v104';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
