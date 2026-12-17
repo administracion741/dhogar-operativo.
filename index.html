@@ -780,7 +780,7 @@
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha *</label>
-                  <input type="date" id="taskDate" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+                  <input type="date" id="taskDate" onchange="pistaRepetirV104('task')" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Hora Estimada Inicio *</label>
@@ -803,6 +803,17 @@
                 </div>
               </div>
 
+
+              <div id="taskRepeatBoxV104" class="hidden" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 12px">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">🔁 ¿Se repite?</label>
+                <select id="taskRepeatV104" onchange="pistaRepetirV104('task')" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                  <option value="">No se repite (solo esa fecha)</option>
+                  <option value="Semanal">Cada semana, el mismo día</option>
+                  <option value="Diaria">Todos los días</option>
+                </select>
+              </div>
+              <div id="taskRepeatHintV104" style="display:none;font-size:12px;font-weight:600;color:#0369a1;margin-top:-4px"></div>
+
               <div id="manualExtraFields" class="bg-indigo-50/70 border border-indigo-100 rounded-lg p-3.5 space-y-3">
                 <div class="text-xs font-bold text-indigo-800 flex items-center gap-1.5">
                   <i class="fa-solid fa-file-lines"></i> Detalles para el Manual de Funciones
@@ -810,7 +821,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Periodicidad</label>
-                    <select id="taskFrequency" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+                    <select id="taskFrequency" onchange="pistaRepetirV104('task')" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
                       <option value="Diaria">Diaria (Va al Manual del Cargo)</option>
                       <option value="Semanal">Semanal (Va al Manual del Cargo)</option>
                       <option value="Quincenal">Quincenal (Va al Manual del Cargo)</option>
@@ -3309,7 +3320,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha *</label>
-            <input type="date" id="editDate" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            <input type="date" id="editDate" onchange="pistaRepetirV104('edit')" required class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Hora Estimada Inicio *</label>
@@ -3332,6 +3343,17 @@
           </div>
         </div>
 
+
+              <div id="editRepeatBoxV104" class="hidden" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 12px">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">🔁 ¿Se repite?</label>
+                <select id="editRepeatV104" onchange="pistaRepetirV104('edit')" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                  <option value="">No se repite (solo esa fecha)</option>
+                  <option value="Semanal">Cada semana, el mismo día</option>
+                  <option value="Diaria">Todos los días</option>
+                </select>
+              </div>
+              <div id="editRepeatHintV104" style="display:none;font-size:12px;font-weight:600;color:#0369a1;margin-top:-4px"></div>
+
         <div id="editManualExtraFields" class="bg-indigo-50/70 border border-indigo-100 rounded-lg p-3.5 space-y-3">
           <div class="text-xs font-bold text-indigo-800 flex items-center gap-1.5">
             <i class="fa-solid fa-file-lines"></i> Detalles para el Manual de Funciones
@@ -3339,7 +3361,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Periodicidad</label>
-              <select id="editFrequency" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+              <select id="editFrequency" onchange="pistaRepetirV104('edit')" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
                 <option value="Diaria">Diaria (Va al Manual del Cargo)</option>
                 <option value="Semanal">Semanal (Va al Manual del Cargo)</option>
                 <option value="Quincenal">Quincenal (Va al Manual del Cargo)</option>
@@ -7671,6 +7693,26 @@
       const box = document.getElementById('manualExtraFields');
       if (type === 'funcion') box.classList.remove('hidden');
       else box.classList.add('hidden');
+      pistaRepetirV104('task');
+    }
+
+    // v104: reuniones/eventos también se pueden repetir (cada semana el mismo día o todos los días),
+    // y debajo de la fecha se dice cuándo se repetirá.
+    const DIAS_SEMANA_V104 = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    function pistaRepetirV104(pre) {
+      try {
+        const tipo = document.getElementById(pre + 'Type').value;
+        const caja = document.getElementById(pre + 'RepeatBoxV104');
+        if (caja) caja.classList.toggle('hidden', tipo === 'funcion');
+        const freq = tipo === 'funcion' ? document.getElementById(pre + 'Frequency').value : document.getElementById(pre + 'RepeatV104').value;
+        const fecha = document.getElementById(pre + 'Date').value;
+        const pista = document.getElementById(pre + 'RepeatHintV104');
+        let txt = '';
+        if (freq === 'Semanal') txt = fecha ? '🔁 Saldrá en tu agenda todos los ' + DIAS_SEMANA_V104[diaSemanaV104(fecha)] : '🔁 Elige la fecha: se repetirá ese día de la semana';
+        else if (freq === 'Diaria') txt = '🔁 Saldrá en tu agenda todos los días';
+        pista.textContent = txt;
+        pista.style.display = txt ? 'block' : 'none';
+      } catch (e) {}
     }
 
     function addTask(e) {
@@ -7703,7 +7745,7 @@
         startTime,
         endTime,
         category,
-        frequency: type === 'funcion' ? frequency : 'Evento puntual',
+        frequency: type === 'funcion' ? frequency : (document.getElementById('taskRepeatV104').value || 'Evento puntual'),
         tools,
         deliverable,
         description,
@@ -7733,6 +7775,7 @@
       const box = document.getElementById('editManualExtraFields');
       if (type === 'funcion') box.classList.remove('hidden');
       else box.classList.add('hidden');
+      pistaRepetirV104('edit');
     }
 
     function openEditModal(id) {
@@ -7755,6 +7798,7 @@
       document.getElementById('editEnd').value = task.endTime;
       document.getElementById('editCategory').value = task.category || 'Operativo';
       document.getElementById('editFrequency').value = task.frequency || 'Diaria';
+      document.getElementById('editRepeatV104').value = esRepetidaV104(task.frequency) ? task.frequency : '';
       document.getElementById('editTools').value = task.tools || '';
       document.getElementById('editDeliverable').value = task.deliverable || '';
       document.getElementById('editDesc').value = task.description || '';
@@ -7785,7 +7829,7 @@
       task.startTime = document.getElementById('editStart').value;
       task.endTime = document.getElementById('editEnd').value;
       task.category = document.getElementById('editCategory').value;
-      task.frequency = newType === 'funcion' ? document.getElementById('editFrequency').value : 'Evento puntual';
+      task.frequency = newType === 'funcion' ? document.getElementById('editFrequency').value : (document.getElementById('editRepeatV104').value || 'Evento puntual');
       task.tools = document.getElementById('editTools').value.trim();
       task.deliverable = document.getElementById('editDeliverable').value.trim();
       task.description = document.getElementById('editDesc').value.trim();
@@ -8841,6 +8885,11 @@
         try { list = list.concat(window.pf97EventosCalendario()); } catch (e) { console.warn('[v97] calendario pagos', e); }
       }
 
+      // v104: las actividades semanales se muestran también en las próximas 4 semanas (🔁)
+      if (filterType !== 'pago') {
+        try { list = list.concat(proximasSemanalesV104(filterType)); } catch (e) { console.warn('[v104] calendario semanales', e); }
+      }
+
       list.sort((a, b) => {
         if (a.date !== b.date) return a.date.localeCompare(b.date);
         return String(a.startTime || '').localeCompare(String(b.startTime || ''));
@@ -8861,7 +8910,7 @@
         <div class="border-l-2 border-indigo-500 pl-4 space-y-2">
           <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wide">${formatDateHuman(dateStr)}</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${grouped[dateStr].map(ev => ev.__pago ? window.pf97HtmlCalendario(ev) : `
+            ${grouped[dateStr].map(ev => ev.__pago ? window.pf97HtmlCalendario(ev) : ev.__repV104 ? htmlSemanalV104(ev) : `
               <div class="p-3.5 rounded-xl border ${ev.type === 'reunion' ? 'bg-sky-50/60 border-sky-200' : 'bg-white border-slate-200'} flex justify-between items-start gap-2">
                 <div>
                   <div class="flex flex-wrap items-center gap-1.5 mb-1">
@@ -8884,6 +8933,42 @@
         </div>
       `).join('');
     }
+
+    function proximasSemanalesV104(filterType) {
+      const hoy = getLocalDateStr(0);
+      const fechaReal = t => (t.originalDate && t.originalDate < t.date) ? t.originalDate : t.date;
+      const ultimas = {};
+      getScopedTasks().forEach(t => {
+        if (t.frequency !== 'Semanal' || !t.date) return;
+        if (filterType !== 'all' && t.type !== filterType) return;
+        const k = t.userId + '|' + String(t.title || '').trim().toLowerCase();
+        if (!ultimas[k] || fechaReal(t) > fechaReal(ultimas[k])) ultimas[k] = t;
+      });
+      const existe = new Set(getScopedTasks().map(t => t.userId + '|' + String(t.title || '').trim().toLowerCase() + '|' + t.date));
+      const out = [];
+      Object.entries(ultimas).forEach(([k, t]) => {
+        if (t.noRepetirV103) return;
+        const dia = diaSemanaV104(fechaReal(t));
+        for (let i = 1; i <= 28; i++) {
+          const f = getLocalDateStr(i);
+          if (f <= hoy || diaSemanaV104(f) !== dia || existe.has(k + '|' + f)) continue;
+          out.push({ __repV104: true, userId: t.userId, title: t.title, type: t.type, category: t.category, startTime: t.startTime, endTime: t.endTime, date: f });
+        }
+      });
+      return out;
+    }
+    function htmlSemanalV104(ev) {
+      const quien = (hasPerm('view_all_agendas') && adminViewingUserId === 'ALL') ? `<span class="text-[10px] font-bold bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded">${escapeHtmlV104((getUserById(ev.userId) || {}).name ? getUserById(ev.userId).name.split(' ')[0] : '')}</span>` : '';
+      return `<div class="p-3.5 rounded-xl border bg-white border-slate-200" style="border-style:dashed;opacity:.85">
+        <div class="flex flex-wrap items-center gap-1.5 mb-1">${quien}
+          <span class="font-mono text-xs font-bold text-slate-700">${ev.startTime || ''} - ${ev.endTime || ''}</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-200 text-sky-900">🔁 Cada ${DIAS_SEMANA_V104[diaSemanaV104(ev.date)]}</span>
+        </div>
+        <div class="font-bold text-sm text-slate-900">${escapeHtmlV104(ev.title)}</div>
+        <div class="text-xs text-slate-500 mt-0.5">Saldrá en la agenda ese día</div>
+      </div>`;
+    }
+    function escapeHtmlV104(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 
     function renderManualView() {
       const funcsContainer = document.getElementById('manualFunctionsContent');
