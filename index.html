@@ -3846,7 +3846,7 @@
         if (vistos.has(id) || bor[id]) return;
         vistos.add(id);
         const l = locMap.get(id);
-        if (l) out.push(sinc[id] !== hashItemV98(l) ? l : r); // cambiado aquí: gana lo de este equipo
+        if (l) out.push(elegirV105(c, l, r, sinc[id] !== hashItemV98(l))); // v105: ver elegirV105
         else out.push(r);
       });
       local.forEach(l => {
@@ -3860,6 +3860,42 @@
       const sinIdL = local.filter(it => !it || it.id == null), sinIdR = remoto.filter(it => !it || it.id == null);
       return out.concat(sinIdL.length ? sinIdL : sinIdR);
     }
+    // v105: cuando el mismo registro cambió en dos equipos ya no gana siempre "el de este equipo":
+    //  - gana el último cambio hecho por una persona (_modV105 = hora del clic: iniciar, pausar, finalizar, editar, OK de pago);
+    //  - una actividad FINALIZADA en cualquier equipo queda finalizada (antes un equipo con la copia de ayer la
+    //    pasaba a hoy y la volvía a activar);
+    //  - en pagos fijos se unen los meses pagados de los dos lados ("Deshacer" deja una marca con su hora).
+    function elegirV105(c, l, r, cambiadoAqui) {
+      let g = cambiadoAqui ? l : r;
+      const ml = Number(l._modV105) || 0, mr = Number(r._modV105) || 0;
+      if (ml !== mr) g = ml > mr ? l : r;
+      if (c === 'tasks') {
+        const lc = l.status === 'completed', rc = r.status === 'completed';
+        if (lc !== rc) g = lc ? l : r;
+      }
+      if (c === 'pagosFijos') {
+        const u = unirPagosV105(l, r);
+        g = { ...g, pagos: u.pagos };
+        if (Object.keys(u.quitados).length) g.pagosQuitadosV105 = u.quitados; else delete g.pagosQuitadosV105;
+      }
+      return g;
+    }
+    function unirPagosV105(a, b) {
+      const marcas = {}, quitados = {};
+      [a, b].forEach(p => {
+        Object.entries((p && p.pagos) || {}).forEach(([f, v]) => {
+          if (!v) return;
+          if (!marcas[f] || String(v.fecha || '') > String(marcas[f].fecha || '')) marcas[f] = v;
+        });
+        Object.entries((p && p.pagosQuitadosV105) || {}).forEach(([f, t]) => { if (!quitados[f] || String(t) > String(quitados[f])) quitados[f] = t; });
+      });
+      Object.keys(quitados).forEach(f => {
+        if (marcas[f] && String(marcas[f].fecha || '') > String(quitados[f])) delete quitados[f];
+        else delete marcas[f];
+      });
+      return { pagos: marcas, quitados };
+    }
+    window.__elegirV105 = elegirV105;
     function fusionarConNubeV98(localObj, remotoObj) {
       const borrados = unirBorradosV98(localObj._borrados, remotoObj && remotoObj._borrados);
       const res = { _borrados: borrados };
@@ -3917,7 +3953,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v104';
+      mainPayload._appVersion = 'v105';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -7833,6 +7869,7 @@
       task.tools = document.getElementById('editTools').value.trim();
       task.deliverable = document.getElementById('editDeliverable').value.trim();
       task.description = document.getElementById('editDesc').value.trim();
+      task._modV105 = Date.now();
       // v103: si una diaria se cambia a otra frecuencia, de nombre o de persona, la de antes deja de repetirse
       if (esRepetidaV104(antesV103.frequency) && (task.frequency !== antesV103.frequency || task.userId !== antesV103.userId
         || String(task.title).trim().toLowerCase() !== String(antesV103.title || '').trim().toLowerCase())) {
@@ -7991,6 +8028,7 @@
       }
       task.lastTickAt = Date.now();
       task.status = 'running';
+      task._modV105 = Date.now();
       activeTaskId = id;
 
       document.getElementById('activeTaskBanner').classList.remove('hidden');
@@ -8017,6 +8055,7 @@
       }
       task.actualEndTime = new Date().toTimeString().slice(0, 5);
       task.status = 'completed';
+      task._modV105 = Date.now();
       // v99: al finalizar una diaria atrasada, aparece de una vez la de hoy
       if (esRepetidaV104(task.frequency) && task.originalDate && task.originalDate < getLocalDateStr(0)) {
         try { autoCarryOverAndDaily(); } catch (e) { console.warn('[v99] diaria de hoy', e); }
@@ -8072,6 +8111,7 @@
         }
         delete task.lastTickAt;
         task.status = 'paused';
+        task._modV105 = Date.now();
         const now = new Date();
         task.pauses.push({
           timestamp: now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
@@ -9327,9 +9367,36 @@
       if (commBadge) commBadge.textContent = pendingCommVendors;
     }
 
+    function idRepetidaV105(fecha, userId, key) {
+      const slug = String(key || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '').slice(0, 60);
+      return 'task_r105_' + String(fecha).replace(/-/g, '') + '_' + userId + '_' + slug;
+    }
+    // v105: quita las copias repetidas de una misma actividad diaria/semanal (misma persona, mismo nombre, mismo día)
+    // que quedaron de cuando cada equipo creaba la suya. Se queda la finalizada o la que tenga avance; solo se
+    // borran copias sin empezar.
+    function limpiarCopiasRepetidasV105() {
+      const rango = t => t.status === 'completed' ? 3 : t.status === 'running' ? 2 : (t.elapsedSeconds > 0 || t.status === 'paused') ? 1 : 0;
+      const grupos = {};
+      (state.tasks || []).forEach(t => {
+        if (!t || !esRepetidaV104(t.frequency) || !t.date) return;
+        const real = (t.originalDate && t.originalDate < t.date) ? t.originalDate : t.date;
+        const k = t.userId + '|' + String(t.title || '').trim().toLowerCase() + '|' + real;
+        (grupos[k] = grupos[k] || []).push(t);
+      });
+      const quitar = new Set();
+      Object.values(grupos).forEach(g => {
+        if (g.length < 2) return;
+        g.sort((a, b) => rango(b) - rango(a) || (b.elapsedSeconds || 0) - (a.elapsedSeconds || 0) || String(a.id).localeCompare(String(b.id)));
+        g.slice(1).forEach(t => { if (rango(t) === 0 && t.id !== activeTaskId) quitar.add(t.id); });
+      });
+      if (!quitar.size) return false;
+      state.tasks = state.tasks.filter(t => !quitar.has(t.id));
+      return true;
+    }
+
     function autoCarryOverAndDaily() {
       const today = getLocalDateStr(0);
-      let changed = false;
+      let changed = limpiarCopiasRepetidasV105();
 
       state.tasks.forEach(task => {
         if (task.date < today && task.status !== 'completed') {
@@ -9379,7 +9446,9 @@
             seenTitles.add(key);
             state.tasks.push({
               ...tpl,
-              id: 'task_' + Date.now() + '_' + user.id + '_' + index,
+              // v105: el mismo id en todos los equipos (fecha + persona + nombre): si dos equipos crean la diaria
+              // de hoy al tiempo, en la nube queda UNA sola (antes salían 3 o 4 copias de cada una)
+              id: idRepetidaV105(today, user.id, key),
               userId: user.id,
               date: today,
               originalDate: null,
@@ -9388,6 +9457,7 @@
               lastTickAt: null,
               manualOrder: undefined,
               saltarDiaV103: undefined,
+              _modV105: undefined,
               status: 'pending',
               elapsedSeconds: 0,
               pauses: []
@@ -24067,7 +24137,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v104';
+    const DHOGAR_VERSION = 'v105';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -28474,7 +28544,7 @@ function _pachibaFormatoCOP(n) {
       const lista = pfLista();
       if (pfEditId) {
         const p = lista.find(x => x.id === pfEditId);
-        if (p) Object.assign(p, datos, { userId: para, editado: new Date().toISOString() });
+        if (p) Object.assign(p, datos, { userId: para, editado: new Date().toISOString(), _modV105: Date.now() });
       } else {
         lista.push({ id: 'pago_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), userId: para, ...datos, activo: true, creado: pfHoyStr(), creadoPor: currentUser.id, pagos: {} });
       }
@@ -28511,6 +28581,7 @@ function _pachibaFormatoCOP(n) {
       // Se marca inactivo (no se borra) para conservar el historial de meses pagados
       p.activo = false;
       p.eliminado = new Date().toISOString();
+      p._modV105 = Date.now();
       if (pfEditId === id) pfLimpiarForm();
       saveState(true);
       pfRefrescar();
@@ -28519,8 +28590,15 @@ function _pachibaFormatoCOP(n) {
       const p = pfLista().find(x => x.id === id);
       if (!p) return;
       if (!p.pagos || typeof p.pagos !== 'object') p.pagos = {};
-      if (pagado) p.pagos[f] = { fecha: new Date().toISOString(), por: currentUser ? currentUser.id : '' };
-      else delete p.pagos[f];
+      const ahoraV105 = new Date().toISOString();
+      if (pagado) {
+        p.pagos[f] = { fecha: ahoraV105, por: currentUser ? currentUser.id : '' };
+        if (p.pagosQuitadosV105) { delete p.pagosQuitadosV105[f]; if (!Object.keys(p.pagosQuitadosV105).length) delete p.pagosQuitadosV105; }
+      } else {
+        delete p.pagos[f];
+        p.pagosQuitadosV105 = { ...(p.pagosQuitadosV105 || {}), [f]: ahoraV105 }; // v105: "Deshacer" no lo revive otro equipo
+      }
+      p._modV105 = Date.now();
       saveState(true);
       pfRefrescar();
     };
@@ -28704,8 +28782,30 @@ function _pachibaFormatoCOP(n) {
     };
 
     const aplicarOriginal = window.__applyCloudState;
+    // v105: si otro equipo ya usa una versión más nueva, esta se recarga sola (o avisa si se está escribiendo)
+    function revisarVersionNuevaV105(v) {
+      const num = x => parseInt(String(x || '').replace(/[^0-9]/g, ''), 10) || 0;
+      if (num(v) <= num(DHOGAR_VERSION)) return;
+      const llave = 'dhogar_recarga_' + v;
+      try { if (sessionStorage.getItem(llave)) return; } catch (e) {}
+      const el = document.activeElement;
+      const escribiendo = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+      if (!escribiendo) {
+        try { sessionStorage.setItem(llave, '1'); } catch (e) {}
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      if (document.getElementById('avisoVersionV105')) return;
+      const b = document.createElement('div');
+      b.id = 'avisoVersionV105';
+      b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:10000;background:#1d4ed8;color:#fff;padding:10px 14px;text-align:center;font-weight:700;font-size:14px;cursor:pointer';
+      b.textContent = 'Hay una versión nueva de DHOGAR (' + v + '). Toca aquí para actualizar.';
+      b.onclick = () => { try { sessionStorage.setItem(llave, '1'); } catch (e) {} location.reload(); };
+      document.body.appendChild(b);
+    }
     window.__applyCloudState = function (remoteData, isInitial) {
       aplicarOriginal(remoteData, isInitial);
+      try { revisarVersionNuevaV105(remoteData && remoteData._appVersion); } catch (e) {}
       try {
         const n = window.restaurarUsuariosPerdidosV98();
         if (n > 0) {
