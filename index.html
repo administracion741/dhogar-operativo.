@@ -3828,7 +3828,16 @@
       const b = stateObj._borrados = unirBorradosV98(stateObj._borrados, {});
       FUSION_COLS_V98.forEach(c => {
         const ids = new Set((Array.isArray(stateObj[c]) ? stateObj[c] : []).map(it => it && it.id).filter(id => id != null));
-        Object.keys(sincV98[c] || {}).forEach(id => { if (!ids.has(id) && !b[c][id]) b[c][id] = Date.now(); });
+        const conocidos = Object.keys(sincV98[c] || {});
+        const faltan = conocidos.filter(id => !ids.has(String(id)) && !ids.has(id) && !b[c][id]);
+        // v106: si a este equipo le falta de golpe la mayoría de una lista (p. ej. todos los pagos fijos), NO es que
+        // alguien los borró: es una copia local vieja o incompleta. Antes eso marcaba todo como borrado en la nube
+        // (el 19-dic desaparecieron los 16 pagos fijos).
+        if (faltan.length > 3 && faltan.length > conocidos.length * 0.5) {
+          console.warn('[v106] no se marcan como borrados', faltan.length, 'de', conocidos.length, 'en', c);
+          return;
+        }
+        faltan.forEach(id => { b[c][id] = Date.now(); });
       });
     }
     function fusionarColV98(c, local, remoto, borrados) {
@@ -3953,7 +3962,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v105';
+      mainPayload._appVersion = 'v106';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -4178,7 +4187,8 @@
         }
         // v103: lo que este equipo borró y aún no alcanzó a subir se marca como borrado ANTES de fusionar;
         // antes, si llegaba un cambio de otro equipo en esos segundos, la actividad borrada volvía a aparecer.
-        marcarBorradosLocalesV98(st);
+        // v106: solo después de la primera lectura de la nube (al abrir, la copia local puede ser vieja)
+        if (cloudInitDone) marcarBorradosLocalesV98(st);
         const fus = fusionarConNubeV98(st, merged);
         let falta = false;
         FUSION_COLS_V98.forEach(c => {
@@ -7948,7 +7958,14 @@
       borrarTareaV103(task.id);
     }
 
+    // v106: el borrado queda marcado en el momento (no depende de comparar con la última copia de la nube)
+    function marcarBorradoV106(col, id) {
+      if (!state._borrados || typeof state._borrados !== 'object') state._borrados = {};
+      if (!state._borrados[col] || typeof state._borrados[col] !== 'object') state._borrados[col] = {};
+      state._borrados[col][id] = Date.now();
+    }
     function borrarTareaV103(id) {
+      marcarBorradoV106('tasks', id);
       if (activeTaskId === id) {
         activeTaskId = null;
         document.getElementById('activeTaskBanner').classList.add('hidden');
@@ -9390,6 +9407,7 @@
         g.slice(1).forEach(t => { if (rango(t) === 0 && t.id !== activeTaskId) quitar.add(t.id); });
       });
       if (!quitar.size) return false;
+      quitar.forEach(id => marcarBorradoV106('tasks', id));
       state.tasks = state.tasks.filter(t => !quitar.has(t.id));
       return true;
     }
@@ -24137,7 +24155,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v105';
+    const DHOGAR_VERSION = 'v106';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
