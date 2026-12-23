@@ -4065,7 +4065,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v121';
+      mainPayload._appVersion = 'v122';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -24305,7 +24305,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v121';
+    const DHOGAR_VERSION = 'v122';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -27658,7 +27658,7 @@ function _pachibaFormatoCOP(n) {
     const RC_LS_PEND = 'dhogar_reconteo_pend_v108';
     const RC_LS_RID = 'dhogar_reconteo_rid_v108';
     const RC_PAGINA = 100;
-    const RC = { metas: [], rid: '', items: null, mov: {}, pend: {}, sel: new Set(), filtro: 'dif', signo: '', rango: '', emp: '', buscar: '', orden: 'valor', limite: RC_PAGINA, ronda: 1, entregarA: '', escuchando: false, listo: false, dejarMov: null, subiendo: false, error: '', errorBase: '', carga: null, extra: [] };
+    const RC = { metas: [], rid: '', items: null, mov: {}, pend: {}, sel: new Set(), filtro: 'dif', signo: '', rango: '', emp: '', buscar: '', orden: 'excel', limite: RC_PAGINA, ronda: 1, entregarA: '', escuchando: false, listo: false, dejarMov: null, subiendo: false, error: '', errorBase: '', carga: null, extra: [] };
     try { RC.pend = JSON.parse(localStorage.getItem(RC_LS_PEND) || '{}') || {}; RC.rid = localStorage.getItem(RC_LS_RID) || ''; } catch (e) {}
 
     function rcEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -27745,7 +27745,8 @@ function _pachibaFormatoCOP(n) {
     };
     // principal = botón; los demás van en la lista "Más filtros"
     const RC_FILTROS = [
-      ['dif', 'Con diferencia', c => c.final !== 0 && !['acep', 'aj', 'mont'].includes(c.est), true],
+      // También los que cuadraron al recontar mientras el último Excel siga con diferencia: falta montarlos
+      ['dif', 'Con diferencia', c => (c.final !== 0 || c.dHoy !== 0) && !['acep', 'aj', 'mont'].includes(c.est), true],
       ['hechos', 'Recontados en reconteo 1', c => c.u1 !== null, true],
       ['hechos3', 'Recontados en reconteo 2', c => c.u2 !== null, true],
       ['rec', 'Recontados por montar', c => c.corregir, true],
@@ -27764,12 +27765,14 @@ function _pachibaFormatoCOP(n) {
     const RC_RANGOS = [[20, '1 a 20'], [40, '21 a 40'], [50, '41 a 50'], [100, '51 a 100'], [Infinity, 'Más de 100']];
     // El orden elegido dice qué diferencia miran también "faltan / sobran" y los rangos: la del primer conteo o la última
     const RC_ORDENES = [
-      ['valor', 'Última dif. en pesos', 'Ordenados por lo que vale la diferencia de hoy: la del último Excel, o la del reconteo si el Excel todavía no lo trae.'],
-      ['unidades', 'Última dif. en unidades', 'Ordenados por la diferencia de hoy: la del último Excel, o la del reconteo si el Excel todavía no lo trae.'],
-      ['primero', 'Dif. del primer conteo', 'Ordenados por la diferencia del primer conteo, sin tener en cuenta los reconteos ni las actualizaciones.'],
+      ['excel', 'Dif. del último Excel', 'De mayor a menor por la columna Dif., la del último Excel, sin tener en cuenta los reconteos.'],
+      ['unidades', 'Dif. con reconteo (und)', 'De mayor a menor por la diferencia del reconteo que falta por montar; los demás, por la del último Excel.'],
+      ['valor', 'Dif. con reconteo ($)', 'De mayor a menor por lo que vale la diferencia del reconteo que falta por montar; los demás, por la del último Excel.'],
+      ['primero', 'Dif. del primer conteo', 'De mayor a menor por la diferencia del primer conteo, sin tener en cuenta los reconteos ni las actualizaciones.'],
       ['codigo', 'Por código', ''], ['archivo', 'Orden del archivo', '']
     ];
-    function rcDifOrden(c) { return RC.orden === 'primero' ? c.d0 : c.final; }
+    function rcDifOrden(c) { return RC.orden === 'primero' ? c.d0 : RC.orden === 'excel' ? c.dHoy : c.final; }
+    function rcTxtDifOrden() { return RC.orden === 'primero' ? ' en el primer conteo' : RC.orden === 'excel' ? ' en el último Excel' : ''; }
     function rcRango(c) { const d = Math.abs(rcDifOrden(c)); return d ? String(RC_RANGOS.findIndex(([tope]) => d <= tope)) : ''; }
     // conteo = {} para llenar cuántos hay por rango con los demás filtros puestos
     function rcFiltrados(conteo) {
@@ -27788,7 +27791,7 @@ function _pachibaFormatoCOP(n) {
         r.push([i, c]);
       });
       if (RC.orden === 'codigo') r.sort((a, b) => a[1].it.r.localeCompare(b[1].it.r, 'es', { numeric: true }));
-      else if (RC.orden === 'unidades' || RC.orden === 'primero') r.sort((a, b) => Math.abs(rcDifOrden(b[1])) - Math.abs(rcDifOrden(a[1])));
+      else if (['excel', 'unidades', 'primero'].includes(RC.orden)) r.sort((a, b) => Math.abs(rcDifOrden(b[1])) - Math.abs(rcDifOrden(a[1])));
       else if (RC.orden === 'valor') r.sort((a, b) => Math.abs(b[1].final * b[1].it.p) - Math.abs(a[1].final * a[1].it.p) || Math.abs(b[1].final) - Math.abs(a[1].final));
       return r.map(x => x[0]);
     }
@@ -28171,7 +28174,7 @@ function _pachibaFormatoCOP(n) {
       const el = document.getElementById('rcRangos');
       if (!el) return;
       document.getElementById('rcOrdenTxt').textContent = RC_ORDENES.find(o => o[0] === RC.orden)[2];
-      el.innerHTML = `<b>Unidades de diferencia${RC.orden === 'primero' ? ' en el primer conteo' : ''}:</b>` + RC_RANGOS.map(([, t], k) => `<button type="button" class="vz-tab ${RC.rango === String(k) ? 'vz-tab-on' : ''}" aria-pressed="${RC.rango === String(k)}" onclick="rcElegirRango('${k}')">${t} (${rcFmt(n[k] || 0)})</button>`).join('');
+      el.innerHTML = `<b>Unidades de diferencia${rcTxtDifOrden()}:</b>` + RC_RANGOS.map(([, t], k) => `<button type="button" class="vz-tab ${RC.rango === String(k) ? 'vz-tab-on' : ''}" aria-pressed="${RC.rango === String(k)}" onclick="rcElegirRango('${k}')">${t} (${rcFmt(n[k] || 0)})</button>`).join('');
     }
     function rcElegirRango(k) { RC.rango = RC.rango === k ? '' : k; RC.limite = RC_PAGINA; RC.sel.clear(); rcPintarLista(); }
     // "Todos" es todo el inventario: también quita la búsqueda, el empleado, faltan/sobran y el rango
@@ -28185,9 +28188,9 @@ function _pachibaFormatoCOP(n) {
       rcPintarResumen(); rcPintarLista();
     }
     function rcPintarAviso(n) {
-      const cuales = RC.signo ? (RC.signo === 'falta' ? ' que faltan' : ' que sobran') : '', rango = RC.rango ? ` con diferencia de ${RC_RANGOS[RC.rango][1].toLowerCase()} unidades` : '', primero = RC.orden === 'primero' && (cuales || rango) ? ' en el primer conteo' : '';
+      const cuales = RC.signo ? (RC.signo === 'falta' ? ' que faltan' : ' que sobran') : '', rango = RC.rango ? ` con diferencia de ${RC_RANGOS[RC.rango][1].toLowerCase()} unidades` : '', segun = cuales || rango ? rcTxtDifOrden() : '';
       const puesto = [RC.buscar.trim() ? `la búsqueda "${RC.buscar.trim()}"` : '', RC.emp ? `el empleado ${RC.emp}` : ''].filter(Boolean).join(' y ');
-      document.getElementById('rcAviso').innerHTML = puesto || cuales || rango ? `<div class="vz-aviso rc-aviso">Solo ves ${rcFmt(n)} producto(s)${cuales}${rango}${primero}${puesto ? ' por ' + rcEsc(puesto) : ''}. <button type="button" class="vz-btn-soft vz-btn-sm" onclick="rcQuitarBusqueda()"><i class="fa-solid fa-xmark"></i> Quitar</button></div>` : '';
+      document.getElementById('rcAviso').innerHTML = puesto || cuales || rango ? `<div class="vz-aviso rc-aviso">Solo ves ${rcFmt(n)} producto(s)${cuales}${rango}${segun}${puesto ? ' por ' + rcEsc(puesto) : ''}. <button type="button" class="vz-btn-soft vz-btn-sm" onclick="rcQuitarBusqueda()"><i class="fa-solid fa-xmark"></i> Quitar</button></div>` : '';
     }
     function rcTd(d, id) { return `<span ${id ? `id="${id}"` : ''} class="rc-dif ${d === null ? '' : d === 0 ? 'rc-cero' : d < 0 ? 'rc-neg' : 'rc-pos'}">${d === null ? '' : rcDif(d)}</span>`; }
     function rcPintarLista() {
