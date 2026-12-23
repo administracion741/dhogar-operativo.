@@ -131,6 +131,7 @@
     .rc-aviso { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin:0 0 .7rem; font-size:.88rem; }
     .rc-ok { border:1px solid #16a34a; background:#fff; color:#166534; font-size:.74rem; font-weight:700; border-radius:.5rem; padding:.25rem .55rem; margin:.2rem 0 0 .15rem; white-space:nowrap; }
     .rc-pon { font-size:.8rem !important; color:#0f172a !important; }
+    .rc-rangos { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin:0 0 .9rem; font-size:.85rem; color:#334155; }
     .rc-mont { background:#15803d; color:#fff; border-color:#15803d; }
     .rc-mont:hover { background:#166534 !important; }
     .rc-sello { display:inline-block; background:#15803d; color:#fff; font-size:.8rem; font-weight:800; border-radius:.5rem; padding:.2rem .55rem; }
@@ -4056,7 +4057,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v117';
+      mainPayload._appVersion = 'v118';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -24296,7 +24297,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v117';
+    const DHOGAR_VERSION = 'v118';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -27649,7 +27650,7 @@ function _pachibaFormatoCOP(n) {
     const RC_LS_PEND = 'dhogar_reconteo_pend_v108';
     const RC_LS_RID = 'dhogar_reconteo_rid_v108';
     const RC_PAGINA = 100;
-    const RC = { metas: [], rid: '', items: null, mov: {}, pend: {}, sel: new Set(), filtro: 'dif', signo: '', emp: '', buscar: '', orden: 'valor', limite: RC_PAGINA, ronda: 1, entregarA: '', escuchando: false, listo: false, dejarMov: null, subiendo: false, error: '', errorBase: '', carga: null, extra: [] };
+    const RC = { metas: [], rid: '', items: null, mov: {}, pend: {}, sel: new Set(), filtro: 'dif', signo: '', rango: '', emp: '', buscar: '', orden: 'valor', limite: RC_PAGINA, ronda: 1, entregarA: '', escuchando: false, listo: false, dejarMov: null, subiendo: false, error: '', errorBase: '', carga: null, extra: [] };
     try { RC.pend = JSON.parse(localStorage.getItem(RC_LS_PEND) || '{}') || {}; RC.rid = localStorage.getItem(RC_LS_RID) || ''; } catch (e) {}
 
     function rcEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -27745,7 +27746,11 @@ function _pachibaFormatoCOP(n) {
       ['acep', 'OK, sin ajustar', c => c.est === 'acep'],
       ['nc', 'No contados', c => !!c.it.nc]
     ];
-    function rcFiltrados() {
+    // Tamaño de la diferencia en unidades, falte o sobre. Son seguidos: cada producto cae en uno solo y los de 0 en ninguno
+    const RC_RANGOS = [[20, '1 a 20'], [40, '21 a 40'], [50, '41 a 50'], [100, '51 a 100'], [Infinity, 'Más de 100']];
+    function rcRango(c) { return c.final ? String(RC_RANGOS.findIndex(([tope]) => Math.abs(c.final) <= tope)) : ''; }
+    // conteo = {} para llenar cuántos hay por rango con los demás filtros puestos
+    function rcFiltrados(conteo) {
       const f = (RC_FILTROS.find(x => x[0] === RC.filtro) || RC_FILTROS[0])[2];
       const palabras = rcNormTxt(RC.buscar).split(' ').filter(Boolean);
       const r = [];
@@ -27755,6 +27760,9 @@ function _pachibaFormatoCOP(n) {
         if (RC.signo && !(RC.signo === 'falta' ? c.final < 0 : c.final > 0)) return;
         if (RC.emp && c.e1 !== RC.emp && c.e2 !== RC.emp) return;
         if (palabras.length) { const t = rcNormTxt([it.r, it.n, it.c, it.t, it.k, it.m].join(' ')); if (!palabras.every(p => t.includes(p))) return; }
+        const rango = rcRango(c);
+        if (conteo && rango) conteo[rango] = (conteo[rango] || 0) + 1;
+        if (RC.rango && rango !== RC.rango) return;
         r.push([i, c]);
       });
       if (RC.orden === 'codigo') r.sort((a, b) => a[1].it.r.localeCompare(b[1].it.r, 'es', { numeric: true }));
@@ -28054,7 +28062,7 @@ function _pachibaFormatoCOP(n) {
       const meta = { rid, nombre: String(RC.carga.nombre || '').trim() || 'Inventario', detalle: RC.carga.detalle, archivo: RC.carga.archivo, total: items.length, creado: new Date().toISOString(), por: currentUser.name || currentUser.username || '' };
       try {
         const ficha = await rcConTiempo(window.__reconteoNube.crear(meta, JSON.stringify(items)), 60000);
-        RC.carga = null; RC.filtro = 'dif'; RC.buscar = '';
+        RC.carga = null; RC.filtro = 'dif'; RC.buscar = ''; RC.rango = '';
         if (!RC.metas.some(m => m.rid === rid)) RC.metas.unshift(ficha);
         await rcAbrir(rid);
       } catch (e) {
@@ -28087,7 +28095,7 @@ function _pachibaFormatoCOP(n) {
       else if (RC.errorBase) h += `<div class="vz-card vz-vacio">No se pudo abrir este inventario (${rcEsc(RC.errorBase)}). <button type="button" class="vz-link" onclick="rcAbrir(RC.rid)">Intentar de nuevo</button></div>`;
       else if (!RC.items) h += `<div class="vz-card vz-vacio">Abriendo inventario…</div>`;
       else h += `<div id="rcResumen"></div>
-        <div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-filter"></i> Qué productos ver</div><div id="rcChips" class="rc-chips"></div><div class="vz-filtros">
+        <div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-filter"></i> Qué productos ver</div><div id="rcChips" class="rc-chips"></div><div id="rcRangos" class="rc-rangos" role="group" aria-label="Unidades de diferencia"></div><div class="vz-filtros">
           <input id="rcBuscar" class="vz-in" placeholder="Buscar código o nombre" value="${rcEsc(RC.buscar)}" oninput="RC.buscar=this.value;RC.limite=RC_PAGINA;rcPintarLista()">
           <select id="rcFiltroEmp" class="vz-in" aria-label="Empleado" onchange="RC.emp=this.value;RC.limite=RC_PAGINA;rcPintarLista()"></select>
           <select id="rcSigno" class="vz-in" aria-label="Faltan o sobran" onchange="RC.signo=this.value;RC.limite=RC_PAGINA;rcPintarLista()">${[['', 'Faltan y sobran'], ['falta', 'Solo los que faltan (−)'], ['sobra', 'Solo los que sobran (+)']].map(([k, t]) => `<option value="${k}" ${RC.signo === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
@@ -28135,32 +28143,38 @@ function _pachibaFormatoCOP(n) {
       const fe = document.getElementById('rcFiltroEmp'), en = document.getElementById('rcEntregarA');
       if (document.activeElement !== fe) fe.innerHTML = rcOpcEmp(RC.emp, 'Todos los empleados');
       if (document.activeElement !== en) en.innerHTML = rcOpcEmp(RC.entregarA, 'Elegir empleado') + '<option value="__otro">Otro nombre…</option>';
+      rcContarRangos();
     }
-    // "Todos" es todo el inventario: también quita la búsqueda, el empleado y faltan/sobran
+    function rcPintarRangos(n) {
+      const el = document.getElementById('rcRangos');
+      if (el) el.innerHTML = '<b>Unidades de diferencia:</b>' + RC_RANGOS.map(([, t], k) => `<button type="button" class="vz-tab ${RC.rango === String(k) ? 'vz-tab-on' : ''}" aria-pressed="${RC.rango === String(k)}" onclick="rcElegirRango('${k}')">${t} (${rcFmt(n[k] || 0)})</button>`).join('');
+    }
+    function rcElegirRango(k) { RC.rango = RC.rango === k ? '' : k; RC.limite = RC_PAGINA; RC.sel.clear(); rcPintarLista(); }
+    // "Todos" es todo el inventario: también quita la búsqueda, el empleado, faltan/sobran y el rango
     function rcFiltrar(k) {
       RC.filtro = k; RC.limite = RC_PAGINA; RC.sel.clear();
       if (k === 'todas') rcQuitarBusqueda(); else { rcPintarResumen(); rcPintarLista(); }
     }
     function rcQuitarBusqueda() {
-      RC.buscar = ''; RC.emp = ''; RC.signo = ''; RC.limite = RC_PAGINA;
+      RC.buscar = ''; RC.emp = ''; RC.signo = ''; RC.rango = ''; RC.limite = RC_PAGINA;
       document.getElementById('rcBuscar').value = ''; document.getElementById('rcFiltroEmp').value = ''; document.getElementById('rcSigno').value = '';
       rcPintarResumen(); rcPintarLista();
     }
     function rcPintarAviso(n) {
-      const cuales = RC.signo ? (RC.signo === 'falta' ? ' que faltan' : ' que sobran') : '';
+      const cuales = RC.signo ? (RC.signo === 'falta' ? ' que faltan' : ' que sobran') : '', rango = RC.rango ? ` con diferencia de ${RC_RANGOS[RC.rango][1].toLowerCase()} unidades` : '';
       const puesto = [RC.buscar.trim() ? `la búsqueda "${RC.buscar.trim()}"` : '', RC.emp ? `el empleado ${RC.emp}` : ''].filter(Boolean).join(' y ');
-      document.getElementById('rcAviso').innerHTML = puesto || cuales ? `<div class="vz-aviso rc-aviso">Solo ves ${rcFmt(n)} producto(s)${cuales}${puesto ? ' por ' + rcEsc(puesto) : ''}. <button type="button" class="vz-btn-soft vz-btn-sm" onclick="rcQuitarBusqueda()"><i class="fa-solid fa-xmark"></i> Quitar</button></div>` : '';
+      document.getElementById('rcAviso').innerHTML = puesto || cuales || rango ? `<div class="vz-aviso rc-aviso">Solo ves ${rcFmt(n)} producto(s)${cuales}${rango}${puesto ? ' por ' + rcEsc(puesto) : ''}. <button type="button" class="vz-btn-soft vz-btn-sm" onclick="rcQuitarBusqueda()"><i class="fa-solid fa-xmark"></i> Quitar</button></div>` : '';
     }
     function rcTd(d, id) { return `<span id="${id}" class="rc-dif ${d === null ? '' : d === 0 ? 'rc-cero' : d < 0 ? 'rc-neg' : 'rc-pos'}">${d === null ? '' : rcDif(d)}</span>`; }
     function rcPintarLista() {
       const el = document.getElementById('rcLista');
       if (!el || !RC.items) return;
-      const ids = rcFiltrados(), ver = ids.slice(0, RC.limite);
+      const porRango = {}, ids = rcFiltrados(porRango), ver = ids.slice(0, RC.limite);
       RC.visibles = ver;
       const enFiltro = new Set(ids);
       Array.from(RC.sel).forEach(i => { if (!enFiltro.has(i)) RC.sel.delete(i); });
       rcPintarBotonEntregar();
-      rcPintarAviso(ids.length);
+      rcPintarAviso(ids.length); rcPintarRangos(porRango);
       if (!ids.length) { el.innerHTML = '<div class="vz-card vz-vacio">No hay productos con este filtro.</div>'; return; }
       const ronda = (i, c, n) => {
         const e = n === 1 ? c.e1 : c.e2, u = n === 1 ? c.u1 : c.u2, d = n === 1 ? c.d1 : c.d2;
@@ -28208,6 +28222,7 @@ function _pachibaFormatoCOP(n) {
       if (f) m.f = f;
       rcMover({ [`${i}_c${n}`]: m });
     }
+    function rcContarRangos() { const n = {}; rcFiltrados(n); rcPintarRangos(n); }
     // Actualiza cifras sin redibujar la tabla, para no quitarle el cursor a quien está digitando
     function rcActualizarFila(i) {
       const est = document.getElementById('rcEst_' + i);
