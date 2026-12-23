@@ -114,6 +114,52 @@
     .vz-gris { color:#cbd5e1; }
     @media (max-width:640px) { .vz-lista { grid-template-columns:1fr; } .vz-in { font-size:16px; } }
   </style>
+<style id="dhogar-reconteo-v108">
+    #view-reconteo { max-width:1400px; }
+    .rc-izq { min-width:0; max-width:100%; display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+    .rc-auto, .vz-in.rc-auto { width:auto; cursor:pointer; }
+    .vz-in.rc-sel-inv { width:auto; min-width:0; max-width:min(100%,420px); font-weight:700; }
+    .rc-oculto { position:absolute; width:1px; height:1px; opacity:0; }
+    .rc-izq label:focus-within { outline:2px solid #7cc0ea; }
+    .rc-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:0 .6rem; }
+    .rc-res { margin:.9rem 0; font-size:.95rem; color:#0f172a; }
+    #rcRoot button:disabled { opacity:.55; cursor:not-allowed; }
+    .rc-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.9rem; }
+    .rc-entrega { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; font-size:.9rem; }
+    .rc-marco { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; overflow-x:auto; }
+    .rc-tabla { width:100%; border-collapse:collapse; font-size:.82rem; color:#0f172a; }
+    .rc-tabla th { background:#f1f5f9; color:#334155; padding:.55rem .45rem; font-weight:800; text-align:right; white-space:nowrap; }
+    .rc-tabla th.rc-l { text-align:left; }
+    .rc-tabla td { border-top:1px solid #e2e8f0; padding:.45rem; vertical-align:middle; }
+    .rc-tabla .rc-b, .rc-tabla .rc-ronda { border-left:1px solid #cbd5e1; }
+    .rc-prod { min-width:190px; }
+    .rc-prod div { font-size:.76rem; color:#475569; }
+    .rc-n, .rc-d { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .rc-dif { font-weight:800; }
+    .rc-neg { color:#be123c; } .rc-pos { color:#1d4ed8; } .rc-cero { color:#047857; }
+    .rc-emp { width:130px; border:1px solid #cbd5e1; border-radius:.5rem; padding:.4rem; background:#fff; color:#0f172a; font-size:.78rem; }
+    .rc-num { width:76px; border:1px solid #cbd5e1; border-radius:.5rem; padding:.4rem .5rem; text-align:right; font-weight:700; background:#fff; color:#0f172a; }
+    .rc-num:focus, .rc-emp:focus { outline:2px solid #7cc0ea; border-color:#0b74b5; }
+    .rc-num:disabled { background:#f1f5f9; }
+    .rc-chk input, #rcTodas { width:1.05rem; height:1.05rem; }
+    @media (max-width:900px) {
+      .rc-marco { background:none; border:0; overflow:visible; }
+      .rc-tabla, .rc-tabla tbody { display:block; }
+      .rc-tabla thead, .rc-tabla thead tr { display:block; } .rc-tabla thead th { display:none; }
+      .rc-tabla thead th:first-child { display:block; text-align:left; background:none; padding:.2rem .7rem .5rem; }
+      .rc-tabla thead th:first-child::after { content:' Seleccionar todos'; }
+      .rc-tabla tbody tr { display:grid; grid-template-columns:repeat(6,1fr); gap:.35rem .5rem; position:relative; background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:.8rem; margin-bottom:.7rem; }
+      .rc-tabla td { border:0; padding:0; text-align:left; min-width:0; }
+      .rc-tabla td[data-l]::before { content:attr(data-l); display:block; font-size:.68rem; font-weight:700; color:#64748b; }
+      .rc-tabla .rc-chk { position:absolute; top:.85rem; right:.85rem; }
+      .rc-chk input { width:1.35rem; height:1.35rem; }
+      .rc-prod { grid-column:1 / -1; padding-right:2.2rem !important; }
+      .rc-tabla .rc-n { grid-column:span 2; font-size:1rem; }
+      .rc-tabla .rc-ronda { grid-column:span 3; border:0; } .rc-tabla .rc-u { grid-column:span 2; } .rc-tabla .rc-d { grid-column:span 1; }
+      .rc-d .rc-dif { display:block; padding-top:.5rem; }
+      .rc-emp, .rc-num { width:100%; font-size:16px; }
+    }
+  </style>
 <style id="cn93-css">
 .cn93-wrap{background:#fff;border:1px solid #e2e8f0;border-radius:24px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .cn93-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
@@ -399,6 +445,13 @@
           <span class="bg-sky-500/25 text-sky-200 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Stock</span>
         </button>
 
+        <button onclick="switchTab('reconteo')" id="tab-reconteo" class="hidden tab-btn w-full flex items-center justify-between gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold text-blue-100 hover:bg-white/10 hover:text-white transition text-left">
+          <span class="flex items-center gap-3 truncate">
+            <i class="fa-solid fa-clipboard-list w-4 text-center text-amber-400 tab-icon"></i>
+            <span class="truncate">Reconteo de Inventario</span>
+          </span>
+        </button>
+
         <button onclick="switchTab('clientes')" id="tab-clientes" class="hidden tab-btn w-full flex items-center justify-between gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold text-blue-100 hover:bg-white/10 hover:text-white transition text-left">
           <span class="flex items-center gap-3 truncate">
             <i class="fa-solid fa-crown w-4 text-center text-amber-400 tab-icon"></i>
@@ -430,6 +483,7 @@
             { id: 'agenda', titulo: 'Agenda', icono: 'fa-calendar-check', tabs: ['agenda', 'pagos', 'calendar', 'manual', 'analytics', 'overtime'] },
             { id: 'indicadores', titulo: 'Indicadores y Comisiones', icono: 'fa-chart-line', tabs: ['indicadores', 'manuales', 'reglas', 'comparar', 'commissions'] },
             { id: 'inteligencia', titulo: 'Clientes y Productos', icono: 'fa-lightbulb', tabs: ['visitas', 'productos', 'clientes'] },
+            { id: 'inventario', titulo: 'Inventario', icono: 'fa-warehouse', tabs: ['reconteo'] },
             { id: 'datos', titulo: 'Datos', icono: 'fa-database', tabs: ['importables'] },
             { id: 'admin', titulo: 'Administración', icono: 'fa-user-shield', tabs: ['team'] }
           ];
@@ -3028,6 +3082,10 @@
                     <input type="checkbox" class="new-perm-cb rounded text-sky-600" data-perm="visitas_gestion" />
                     <span>Ver <strong>todas las visitas</strong> y marcar llamadas</span>
                   </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" class="new-perm-cb rounded text-sky-600" data-perm="inventario_reconteo" />
+                    <span>Manejar el <strong>reconteo de inventario</strong></span>
+                  </label>
                 </div>
 
                 <div class="space-y-1.5 pt-1.5 border-t border-slate-200">
@@ -3094,6 +3152,8 @@
 
       <!-- v91: Visitas, clientes nuevos y llamadas -->
       <section id="view-visitas" class="tab-view hidden space-y-4"><div id="visRoot"></div></section>
+      <!-- v108: Reconteo de inventario -->
+      <section id="view-reconteo" class="tab-view hidden space-y-4"><div id="rcRoot"></div></section>
       </main>
     </div>
   </div>
@@ -3193,6 +3253,10 @@
               <label class="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" class="eu-perm-cb rounded text-sky-600" data-perm="visitas_gestion" />
                 <span>Ver <strong>todas las visitas</strong> y marcar llamadas</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="eu-perm-cb rounded text-sky-600" data-perm="inventario_reconteo" />
+                <span>Manejar el <strong>reconteo de inventario</strong></span>
               </label>
             </div>
 
@@ -3965,7 +4029,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v107';
+      mainPayload._appVersion = 'v108';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -4175,6 +4239,37 @@
       async borrar(ym, id) {
         await asegurarAuthNube();
         await setDoc(doc(db, "eclioperativo_unified", "visitas_" + ym), { v: { [id]: deleteField() }, _updatedAt: new Date().toISOString() }, { merge: true });
+      }
+    };
+
+    // v108: reconteo de inventario en documentos propios (ver el módulo RECONTEO DE INVENTARIO)
+    window.__reconteoNube = {
+      escucharMetas(cb, onErr) {
+        asegurarAuthNube().then(() => onSnapshot(query(collection(db, "eclioperativo_unified"), where("_tipo", "==", "reconteo")), snap => cb(snap.docs.map(d => d.data())), onErr)).catch(onErr);
+      },
+      escucharMov(rid, cb, onErr) {
+        return onSnapshot(query(collection(db, "eclioperativo_unified"), where("_tipo", "==", "reconteo_mov"), where("rid", "==", rid)), snap => cb(snap.docs.map(d => d.data())), onErr);
+      },
+      async leerBase(rid, partes) {
+        const docs = await Promise.all(Array.from({ length: partes }, (_, i) => getDoc(doc(db, "eclioperativo_unified", `reconteo_${rid}_b${i}`))));
+        return docs.map(d => d.exists() ? d.data().json : '').join('');
+      },
+      // La ficha va de última: el inventario solo aparece cuando el archivo ya subió completo
+      async crear(meta, json) {
+        await asegurarAuthNube();
+        const partes = Math.ceil(json.length / ANALYTICS_FULL_CHUNK_CHARS);
+        for (let i = 0; i < partes; i++) await setDoc(doc(db, "eclioperativo_unified", `reconteo_${meta.rid}_b${i}`), { _tipo: "reconteo_base", rid: meta.rid, json: json.slice(i * ANALYTICS_FULL_CHUNK_CHARS, (i + 1) * ANALYTICS_FULL_CHUNK_CHARS) });
+        const ficha = { ...meta, _tipo: "reconteo", partes };
+        await setDoc(doc(db, "eclioperativo_unified", "reconteo_" + meta.rid), ficha);
+        return ficha;
+      },
+      async guardarMov(rid, n, v) {
+        await asegurarAuthNube();
+        await setDoc(doc(db, "eclioperativo_unified", `reconteo_${rid}_m${n}`), { _tipo: "reconteo_mov", rid, v }, { merge: true });
+      },
+      async borrar(rid) {
+        await asegurarAuthNube();
+        await setDoc(doc(db, "eclioperativo_unified", "reconteo_" + rid), { borrado: new Date().toISOString() }, { merge: true });
       }
     };
 
@@ -5068,6 +5163,8 @@
       if (tabCliEl) tabCliEl.classList.toggle('hidden', !(canSeeIndicadores || canSeeCommissions));
       const tabVisEl = document.getElementById('tab-visitas');
       if (tabVisEl) tabVisEl.classList.toggle('hidden', !(typeof puedeUsarVisitas === 'function' && puedeUsarVisitas(user)));
+      const tabRecEl = document.getElementById('tab-reconteo');
+      if (tabRecEl) tabRecEl.classList.toggle('hidden', !puedeUsarReconteo(user));
       if (typeof VIS !== 'undefined') { VIS.tab = 'nueva'; VIS.editId = null; VIS.vend = ''; }
       document.getElementById('btnClearAll').classList.toggle('hidden', !isAdmin);
 
@@ -7525,6 +7622,7 @@
       comparar: ['Comparar con el Programa Anterior', 'Qué dato de la liquidación cambia, mes por mes y asesor por asesor'],
       reglas: ['Reglas y Metas por Mes', 'Tasa de comisión, metas de cada indicador y cómo se llega al resultado final'],
       visitas: ['Visitas, Clientes Nuevos y Llamadas', 'Registro de visitas de los vendedores, control de llamadas y su paso a Indicadores'],
+      reconteo: ['Reconteo de Inventario', 'Diferencias del conteo, a quién se entrega cada reconteo y cómo queda el ajuste'],
       manuales: ['Datos Manuales por Mes', 'Transversales, visitas y clientes nuevos que no vienen en los Excel'],
       importables: ['Importables — Carga Única de Datos', 'Sube una sola vez la carpeta del año y alimenta Comisiones, Indicadores, Productos y Clientes'],
       commissions: ['Comisiones por Recaudo', 'Importación mensual de Excel de cartera, reglas por vendedor y liquidación'],
@@ -7549,6 +7647,7 @@
       if (tabName === 'reglas' && !puedeEditarReglas()) return;
       if (tabName === 'comparar' && !puedeEditarReglas()) return;
       if (tabName === 'visitas' && !puedeUsarVisitas()) return;
+      if (tabName === 'reconteo' && !puedeUsarReconteo()) return;
 
       toggleMobileSidebar(false);
 
@@ -7596,6 +7695,7 @@
       if (tabName === 'reglas') renderReglasView();
       if (tabName === 'comparar') renderCompararView();
       if (tabName === 'visitas') renderVisitasView();
+      if (tabName === 'reconteo') renderReconteoView();
       actualizarAvisosSinDatos();
       if (tabName === 'overtime') {
         populateUserSelectors();
@@ -24158,7 +24258,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v107';
+    const DHOGAR_VERSION = 'v108';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -27496,6 +27596,504 @@ function _pachibaFormatoCOP(n) {
         window.__initCloudSync();
       }
     });
+  </script>
+  <!-- v108: RECONTEO DE INVENTARIO -->
+  <script>
+    // Nube (colección eclioperativo_unified, sin tocar main_state):
+    //   reconteo_<rid>          { _tipo:'reconteo', rid, nombre, ... }           datos del inventario cargado
+    //   reconteo_<rid>_b<N>     { _tipo:'reconteo_base', json }                  archivo original en trozos; no se modifica
+    //   reconteo_<rid>_m<N>     { _tipo:'reconteo_mov', rid, v:{ clave: json } } entregas y reconteos, 500 productos por documento
+    // Clave de un movimiento: <posición>_a1|_a2 (a quién se entregó) y <posición>_c1|_c2 (unidades recontadas). Cada una
+    // se escribe sola (merge): dos personas trabajando a la vez no se pisan. Nunca se borran, se guardan en null.
+    const RC_LS_PEND = 'dhogar_reconteo_pend_v108';
+    const RC_LS_RID = 'dhogar_reconteo_rid_v108';
+    const RC_PAGINA = 100;
+    const RC = { metas: [], rid: '', items: null, mov: {}, pend: {}, sel: new Set(), filtro: 'dif', emp: '', buscar: '', orden: 'valor', limite: RC_PAGINA, ronda: 1, entregarA: '', escuchando: false, listo: false, dejarMov: null, subiendo: false, error: '', errorBase: '', carga: null, extra: [] };
+    try { RC.pend = JSON.parse(localStorage.getItem(RC_LS_PEND) || '{}') || {}; RC.rid = localStorage.getItem(RC_LS_RID) || ''; } catch (e) {}
+
+    function rcEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function rcFmt(n) { return n === null || n === undefined ? '' : Number(n).toLocaleString('es-CO', { maximumFractionDigits: 3 }); }
+    function rcDif(n) { return n === null || n === undefined ? '' : (n > 0 ? '+' : '') + rcFmt(n); }
+    function rcPesos(n) { return (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('es-CO'); }
+    function rcNormTxt(s) { return String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+    // Acepta 1114, "1.114", "1.114,5" y "12,5". Vacío = null; texto que no es número = NaN
+    function rcNum(v) {
+      if (typeof v === 'number') return isFinite(v) ? v : NaN;
+      let s = String(v ?? '').replace(/[\s$]/g, '');
+      if (!s) return null;
+      if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+      else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+      else s = s.replace(',', '.');
+      return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+    }
+    function rcRedondo(n) { return Math.round(n * 1000) / 1000; }
+    function puedeUsarReconteo(u = currentUser) { return !!u && (u.role === 'admin' || hasPerm('inventario_reconteo', u)); }
+
+    // ---------- Cálculo ----------
+    function rcMov(i, k) { return RC.mov[i + '_' + k] || null; }
+    function rcCalc(i) {
+      const it = RC.items[i];
+      const a1 = rcMov(i, 'a1'), a2 = rcMov(i, 'a2'), c1 = rcMov(i, 'c1'), c2 = rcMov(i, 'c2');
+      const u1 = c1 && c1.u !== null ? c1.u : null, u2 = c2 && c2.u !== null ? c2.u : null;
+      const d0 = rcRedondo((it.q ?? 0) - it.e);
+      const d1 = u1 === null ? null : rcRedondo(u1 - it.e), d2 = u2 === null ? null : rcRedondo(u2 - it.e);
+      let est;
+      if (u2 !== null) est = d2 === 0 ? 'c2' : 'fin';
+      else if (u1 !== null) est = d1 === 0 ? 'c1' : 'p2';
+      else est = d0 === 0 ? 'ok' : 'p1';
+      return { it, e1: (a1 && a1.n) || '', e2: (a2 && a2.n) || '', u1, u2, d0, d1, d2, est, final: d2 ?? d1 ?? d0 };
+    }
+    const RC_ESTADOS = {
+      ok: ['Cuadra', 'ok'], p1: ['Falta reconteo 1', 'amber'], p2: ['Falta reconteo 2', 'amber'],
+      c1: ['Cuadró en reconteo 1', 'ok'], c2: ['Cuadró en reconteo 2', 'ok'], fin: ['Sigue con diferencia', 'rose']
+    };
+    const RC_FILTROS = [
+      ['dif', 'Con diferencia', c => c.est !== 'ok'],
+      ['sa', 'Sin entregar', c => (c.est === 'p1' && !c.e1) || (c.est === 'p2' && !c.e2)],
+      ['p1', 'Falta reconteo 1', c => c.est === 'p1'],
+      ['p2', 'Falta reconteo 2', c => c.est === 'p2'],
+      ['cuadro', 'Cuadraron al recontar', c => c.est === 'c1' || c.est === 'c2'],
+      ['fin', 'Siguen con diferencia', c => c.est === 'fin'],
+      ['nc', 'No contados', c => !!c.it.nc],
+      ['todas', 'Todos', () => true]
+    ];
+    function rcFiltrados() {
+      const f = (RC_FILTROS.find(x => x[0] === RC.filtro) || RC_FILTROS[0])[2];
+      const palabras = rcNormTxt(RC.buscar).split(' ').filter(Boolean);
+      const r = [];
+      RC.items.forEach((it, i) => {
+        const c = rcCalc(i);
+        if (!f(c)) return;
+        if (RC.emp && c.e1 !== RC.emp && c.e2 !== RC.emp) return;
+        if (palabras.length) { const t = rcNormTxt([it.r, it.n, it.c, it.t, it.k, it.m].join(' ')); if (!palabras.every(p => t.includes(p))) return; }
+        r.push([i, c]);
+      });
+      if (RC.orden === 'codigo') r.sort((a, b) => a[1].it.r.localeCompare(b[1].it.r, 'es', { numeric: true }));
+      else if (RC.orden === 'unidades') r.sort((a, b) => Math.abs(b[1].final) - Math.abs(a[1].final));
+      else if (RC.orden === 'valor') r.sort((a, b) => Math.abs(b[1].final * b[1].it.p) - Math.abs(a[1].final * a[1].it.p) || Math.abs(b[1].final) - Math.abs(a[1].final));
+      return r.map(x => x[0]);
+    }
+    function rcEmpleados() {
+      const s = new Set((state.users || []).map(u => String(u.name || '').trim()).filter(Boolean));
+      Object.entries(RC.mov).forEach(([k, m]) => { if (/_a[12]$/.test(k) && m.n) s.add(m.n); });
+      RC.extra.forEach(n => s.add(n));
+      return Array.from(s).sort((a, b) => a.localeCompare(b, 'es'));
+    }
+
+    // ---------- Nube ----------
+    function rcConTiempo(prom, ms = 20000) {
+      return Promise.race([prom, new Promise((_, rej) => setTimeout(() => rej(new Error('sin respuesta de la nube')), ms))]);
+    }
+    function rcTxtError(e) { return (e && (e.code || e.message)) || String(e); }
+    function rcGuardarPend() { try { localStorage.setItem(RC_LS_PEND, JSON.stringify(RC.pend)); } catch (e) { console.warn('[v108] pendientes', e); } }
+    function rcIniciarNube() {
+      if (RC.escuchando || !window.__reconteoNube) return;
+      RC.escuchando = true;
+      window.__reconteoNube.escucharMetas(metas => {
+        RC.metas = metas.filter(m => m && m.rid && !m.borrado).sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
+        RC.listo = true; RC.error = '';
+        const existe = RC.metas.some(m => m.rid === RC.rid);
+        if (!existe) rcAbrir(RC.metas.length ? RC.metas[0].rid : '');
+        else if (!RC.items && !RC.dejarMov) rcAbrir(RC.rid);
+        else if (!rcEditando()) rcRender();
+        rcSubir();
+      }, err => {
+        RC.escuchando = false; RC.error = rcTxtError(err);
+        rcPintarNube();
+        setTimeout(rcIniciarNube, 15000);
+      });
+    }
+    async function rcAbrir(rid) {
+      if (RC.dejarMov) { RC.dejarMov(); RC.dejarMov = null; }
+      RC.rid = rid; RC.items = null; RC.mov = {}; RC.sel.clear(); RC.limite = RC_PAGINA; RC.emp = ''; RC.errorBase = '';
+      try { localStorage.setItem(RC_LS_RID, rid); } catch (e) {}
+      rcRender();
+      const meta = RC.metas.find(m => m.rid === rid);
+      if (!meta) return;
+      let movListo = null;
+      const primerMov = new Promise(r => { movListo = r; });
+      RC.dejarMov = window.__reconteoNube.escucharMov(rid, docs => {
+        if (RC.rid !== rid) return;
+        rcAplicarMov(docs); movListo();
+        if (RC.items) rcActualizarVisibles();
+      }, err => { RC.error = rcTxtError(err); movListo(); rcPintarNube(); });
+      try {
+        const json = await rcConTiempo(window.__reconteoNube.leerBase(rid, meta.partes), 40000);
+        const items = JSON.parse(json);
+        if (!Array.isArray(items) || items.length !== meta.total) throw new Error('el inventario llegó incompleto');
+        await rcConTiempo(primerMov);
+        if (RC.rid !== rid) return;
+        RC.items = items;
+      } catch (e) {
+        if (RC.rid !== rid) return;
+        RC.errorBase = rcTxtError(e);
+      }
+      rcRender();
+    }
+    function rcAplicarMov(docs) {
+      const mov = {};
+      docs.forEach(d => Object.entries(d.v || {}).forEach(([k, txt]) => { try { mov[k] = JSON.parse(txt); } catch (e) {} }));
+      const pend = RC.pend[RC.rid] || {};
+      let quitados = false;
+      Object.entries(pend).forEach(([k, m]) => {
+        // Si otra persona guardó después, manda lo más nuevo
+        if (mov[k] && mov[k].ts > m.ts) { delete pend[k]; quitados = true; } else mov[k] = m;
+      });
+      if (quitados) rcGuardarPend();
+      RC.mov = mov; RC.error = '';
+    }
+    function rcMover(cambios) {
+      const p = RC.pend[RC.rid] = RC.pend[RC.rid] || {};
+      const quien = currentUser ? (currentUser.name || currentUser.username || '') : '';
+      Object.entries(cambios).forEach(([k, m]) => {
+        const anterior = RC.mov[k];
+        const nuevo = { ...m, por: quien, ts: Math.max(Date.now(), anterior ? anterior.ts + 1 : 0) };
+        RC.mov[k] = nuevo; p[k] = nuevo;
+      });
+      rcGuardarPend();
+      rcSubir();
+    }
+    async function rcSubir() {
+      if (RC.subiendo || !window.__reconteoNube) return;
+      const rids = Object.keys(RC.pend).filter(r => Object.keys(RC.pend[r]).length);
+      if (!rids.length) { rcPintarNube(); return; }
+      RC.subiendo = true; rcPintarNube();
+      let ok = true;
+      try {
+        for (const rid of rids) {
+          const porDoc = {};
+          Object.entries(RC.pend[rid]).forEach(([k, m]) => { const n = Math.floor(parseInt(k, 10) / 500); (porDoc[n] = porDoc[n] || {})[k] = m; });
+          for (const n of Object.keys(porDoc)) {
+            const v = {};
+            Object.entries(porDoc[n]).forEach(([k, m]) => { v[k] = JSON.stringify(m); });
+            await rcConTiempo(window.__reconteoNube.guardarMov(rid, n, v));
+            Object.entries(porDoc[n]).forEach(([k, m]) => { if (RC.pend[rid] && RC.pend[rid][k] && RC.pend[rid][k].ts === m.ts) delete RC.pend[rid][k]; });
+          }
+          if (RC.pend[rid] && !Object.keys(RC.pend[rid]).length) delete RC.pend[rid];
+        }
+        RC.error = '';
+      } catch (e) { ok = false; RC.error = rcTxtError(e); console.warn('[v108] subir reconteo', e); }
+      RC.subiendo = false;
+      rcGuardarPend(); rcPintarNube();
+      if (ok && rcCuantosPend()) setTimeout(rcSubir, 300);
+    }
+    function rcCuantosPend() { return Object.values(RC.pend).reduce((s, p) => s + Object.keys(p).length, 0); }
+    setInterval(() => { if (rcCuantosPend()) rcSubir(); }, 30000);
+    window.addEventListener('online', () => rcSubir());
+    function rcPintarNube() {
+      const el = document.getElementById('rcNube');
+      if (!el) return;
+      const n = rcCuantosPend();
+      let t, c;
+      if (n && RC.subiendo) { t = `Subiendo ${n}…`; c = 'amber'; }
+      else if (n) { t = `${n} sin subir${RC.error ? ' (' + RC.error + ')' : ''} · se reintenta solo`; c = 'rose'; }
+      else if (RC.error) { t = 'Sin conexión con la nube (' + RC.error + ')'; c = 'rose'; }
+      else if (!RC.listo) { t = 'Conectando…'; c = 'amber'; }
+      else { t = 'Guardado en la nube'; c = 'ok'; }
+      el.className = 'vz-pill vz-pill-' + c; el.textContent = t;
+    }
+
+    // ---------- Cargar archivo ----------
+    const RC_COLS = [
+      ['r', 'Código', true, /^(codigo|cod\b|referencia|ref\b|sku|item)/],
+      ['n', 'Nombre', false, /^(nombre|descripcion|producto|articulo|detalle)/],
+      ['c', 'Color', false, /^color/],
+      ['t', 'Talla', false, /^talla/],
+      ['k', 'Categoría', false, /^(categoria|linea|grupo)/],
+      ['m', 'Marca', false, /^marca/],
+      ['e', 'Existencia actual', true, /^(existencia|stock|saldo|inventario|cant.* sistema|sistema)/],
+      ['q', 'Conteo', true, /^(?!.*reconteo).*(conteo|contad|fisico)/],
+      ['p', 'Precio de compra', false, /^(precio.*compra|costo|vr.*costo|valor.*costo)/],
+      ['a', 'Alerta', false, /^(alerta|observacion)/]
+    ];
+    async function rcLeerArchivo(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      if (typeof XLSX === 'undefined') { alert('El lector de Excel aún no ha cargado. Revisa la conexión e intenta de nuevo.'); return; }
+      try {
+        const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+        let mejor = null;
+        wb.SheetNames.forEach(hoja => {
+          const filas = XLSX.utils.sheet_to_json(wb.Sheets[hoja], { header: 1, defval: '', blankrows: false });
+          for (let i = 0; i < Math.min(filas.length, 40); i++) {
+            const enc = Array.from(filas[i] || [], rcNormTxt), cols = {}, usadas = new Set();
+            RC_COLS.forEach(([k, , , re]) => { const j = enc.findIndex((h, x) => h && !usadas.has(x) && re.test(h)); if (j >= 0) usadas.add(j); cols[k] = j; });
+            const llenas = enc.filter(Boolean).length;
+            const puntos = llenas < 3 ? 0 : RC_COLS.reduce((s, [k, , ob]) => s + (cols[k] >= 0 ? (ob ? 10 : 1) : 0), 0);
+            if (puntos >= 10 && (!mejor || puntos > mejor.puntos)) mejor = { puntos, hoja, filas, fila: i, cols };
+          }
+        });
+        if (!mejor) { alert('No encontré los encabezados en este archivo. Debe tener al menos las columnas Código, Existencia y Conteo.'); return; }
+        const titulo = mejor.filas.slice(0, mejor.fila).flat().map(x => String(x || '').trim()).filter(Boolean);
+        RC.carga = { ...mejor, archivo: file.name, nombre: (titulo[0] || file.name.replace(/\.[^.]+$/, '')).slice(0, 90), detalle: (titulo[1] || '').slice(0, 160) };
+        rcRender();
+        window.scrollTo({ top: 0 });
+      } catch (e) { console.error('[v108] leer archivo', e); alert('No pude leer el archivo: ' + rcTxtError(e)); }
+    }
+    function rcFilasCarga() {
+      const { filas, fila, cols } = RC.carga;
+      const items = [], malas = [], vistos = new Set();
+      let repetidas = 0;
+      const falta = RC_COLS.filter(([k, , ob]) => ob && !(cols[k] >= 0)).map(c => c[1]);
+      if (falta.length) return { items, malas, repetidas, falta };
+      for (let i = fila + 1; i < filas.length; i++) {
+        const f = filas[i] || [], g = k => cols[k] >= 0 ? f[cols[k]] : '', t = k => String(g(k) ?? '').trim();
+        const r = t('r');
+        if (!r || /^total/i.test(r)) continue;
+        const e = rcNum(g('e')), q = rcNum(g('q')), p = rcNum(g('p'));
+        if (Number.isNaN(e) || Number.isNaN(q)) { malas.push(r); continue; }
+        const it = { r, n: t('n'), e: e ?? 0, q, p: p || 0 };
+        ['c', 't', 'k', 'm'].forEach(k => { const v = t(k); if (v) it[k] = v; });
+        if (q === null || rcNormTxt(g('a')).startsWith('no contado')) it.nc = 1;
+        const clave = [r, it.c, it.t].join('|');
+        if (vistos.has(clave)) repetidas++;
+        vistos.add(clave);
+        items.push(it);
+      }
+      return { items, malas, repetidas, falta };
+    }
+    function rcHtmlCarga() {
+      const c = RC.carga, enc = c.filas[c.fila] || [], r = rcFilasCarga();
+      const dif = r.items.filter(it => (it.q ?? 0) !== it.e).length;
+      const avisos = [];
+      if (r.falta.length) avisos.push('Elige la columna de: ' + r.falta.join(', ') + '.');
+      if (r.malas.length) avisos.push(`${r.malas.length} fila(s) no se cargan porque la existencia o el conteo no es un número: ${r.malas.slice(0, 5).join(', ')}${r.malas.length > 5 ? '…' : ''}`);
+      if (r.repetidas) avisos.push(`${r.repetidas} código(s) vienen repetidos en el archivo; cada fila queda por separado.`);
+      return `<div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-file-excel"></i> Revisa antes de cargar</div>
+        <div class="vz-mini">${rcEsc(c.archivo)}${c.detalle ? ' · ' + rcEsc(c.detalle) : ''}</div>
+        <label class="vz-lab" for="rcNombre">Nombre de este inventario</label><input id="rcNombre" class="vz-in" value="${rcEsc(c.nombre)}" oninput="RC.carga.nombre=this.value">
+        <div class="rc-cols">${RC_COLS.map(([k, txt, ob]) => `<label><span class="vz-lab">${txt}${ob ? ' *' : ''}</span><select class="vz-in" onchange="RC.carga.cols['${k}']=Number(this.value);rcRender()"><option value="-1">(no viene)</option>${Array.from(enc, (h, j) => String(h || '').trim() ? `<option value="${j}" ${c.cols[k] === j ? 'selected' : ''}>${rcEsc(h)}</option>` : '').join('')}</select></label>`).join('')}</div>
+        ${avisos.map(a => `<div class="vz-aviso">${rcEsc(a)}</div>`).join('')}
+        <p class="rc-res"><b>${rcFmt(r.items.length)}</b> productos · <b>${rcFmt(dif)}</b> con diferencia · <b>${rcFmt(r.items.filter(x => x.nc).length)}</b> no contados</p>
+        <button type="button" id="rcBtnCrear" class="vz-btn-main" onclick="rcCrear()" ${r.items.length ? '' : 'disabled'}>Cargar inventario</button>
+        <button type="button" class="vz-btn-ghost" onclick="RC.carga=null;rcRender()">Cancelar</button></div>`;
+    }
+    async function rcCrear() {
+      if (!puedeUsarReconteo() || !RC.carga) return;
+      const { items } = rcFilasCarga();
+      if (!items.length) return;
+      const btn = document.getElementById('rcBtnCrear');
+      btn.disabled = true; btn.textContent = 'Guardando en la nube…';
+      const rid = 'R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      const meta = { rid, nombre: String(RC.carga.nombre || '').trim() || 'Inventario', detalle: RC.carga.detalle, archivo: RC.carga.archivo, total: items.length, creado: new Date().toISOString(), por: currentUser.name || currentUser.username || '' };
+      try {
+        const ficha = await rcConTiempo(window.__reconteoNube.crear(meta, JSON.stringify(items)), 60000);
+        RC.carga = null; RC.filtro = 'dif'; RC.buscar = '';
+        if (!RC.metas.some(m => m.rid === rid)) RC.metas.unshift(ficha);
+        await rcAbrir(rid);
+      } catch (e) {
+        alert('No se pudo guardar en la nube (' + rcTxtError(e) + '). El archivo sigue aquí: intenta de nuevo.');
+        rcRender();
+      }
+    }
+    async function rcEliminar() {
+      const m = RC.metas.find(x => x.rid === RC.rid);
+      if (!m || !currentUser || currentUser.role !== 'admin') return;
+      if (!confirm(`¿Quitar "${m.nombre}" con todos sus reconteos?`)) return;
+      try { await rcConTiempo(window.__reconteoNube.borrar(m.rid)); } catch (e) { alert('No se pudo quitar: ' + rcTxtError(e)); }
+    }
+
+    // ---------- Pantalla ----------
+    function rcEditando() { const a = document.activeElement; return !!a && !!a.closest && !!a.closest('#rcRoot') && /^(INPUT|SELECT)$/.test(a.tagName); }
+    function rcRender() {
+      const root = document.getElementById('rcRoot');
+      if (!root || !currentUser || !puedeUsarReconteo()) return;
+      const meta = RC.metas.find(m => m.rid === RC.rid);
+      let h = `<div class="vz-top"><div class="rc-izq">
+        ${RC.metas.length ? `<select class="vz-in rc-sel-inv" aria-label="Inventario" onchange="rcAbrir(this.value)">${RC.metas.map(m => `<option value="${rcEsc(m.rid)}" ${m.rid === RC.rid ? 'selected' : ''}>${rcEsc(m.nombre)} · ${rcEsc(new Date(m.creado).toLocaleDateString('es-CO'))}</option>`).join('')}</select>` : ''}
+        <label class="vz-btn-soft rc-auto"><i class="fa-solid fa-file-arrow-up"></i> Cargar inventario<input type="file" id="rcArchivo" accept=".xlsx,.xls,.csv" class="rc-oculto" onchange="rcLeerArchivo(this)"></label>
+        ${meta && RC.items ? `<button type="button" class="vz-btn-soft rc-auto" onclick="rcExcel()"><i class="fa-solid fa-file-excel"></i> Descargar Excel</button>` : ''}
+        ${meta && currentUser.role === 'admin' ? `<button type="button" class="vz-link vz-link-rose" onclick="rcEliminar()">Quitar</button>` : ''}
+        </div><span id="rcNube" class="vz-pill"></span></div>`;
+      if (RC.carga) h += rcHtmlCarga();
+      else if (!meta) h += `<div class="vz-card vz-vacio">${RC.listo ? 'Carga el Excel de auditoría con las columnas Código, Existencia y Conteo. Aquí verás qué productos tienen diferencia y a quién le entregas el reconteo.' : 'Conectando con la nube…'}</div>`;
+      else if (RC.errorBase) h += `<div class="vz-card vz-vacio">No se pudo abrir este inventario (${rcEsc(RC.errorBase)}). <button type="button" class="vz-link" onclick="rcAbrir(RC.rid)">Intentar de nuevo</button></div>`;
+      else if (!RC.items) h += `<div class="vz-card vz-vacio">Abriendo inventario…</div>`;
+      else h += `<div id="rcResumen"></div><div id="rcChips" class="rc-chips"></div>
+        <div class="vz-card vz-filtros">
+          <input id="rcBuscar" class="vz-in" placeholder="Buscar código o nombre" value="${rcEsc(RC.buscar)}" oninput="RC.buscar=this.value;RC.limite=RC_PAGINA;rcPintarLista()">
+          <select id="rcFiltroEmp" class="vz-in" aria-label="Empleado" onchange="RC.emp=this.value;RC.limite=RC_PAGINA;rcPintarLista()"></select>
+          <select class="vz-in" aria-label="Orden" onchange="RC.orden=this.value;rcPintarLista()">${[['valor', 'Mayor valor de diferencia'], ['unidades', 'Más unidades de diferencia'], ['codigo', 'Por código'], ['archivo', 'Orden del archivo']].map(([k, t]) => `<option value="${k}" ${RC.orden === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        </div>
+        <div class="vz-card rc-entrega"><b>Entregar</b>
+          <select class="vz-in rc-auto" aria-label="Número de reconteo" onchange="RC.ronda=Number(this.value)"><option value="1" ${RC.ronda === 1 ? 'selected' : ''}>Reconteo 1</option><option value="2" ${RC.ronda === 2 ? 'selected' : ''}>Reconteo 2</option></select>
+          <span>a</span><select id="rcEntregarA" class="vz-in rc-auto" aria-label="Empleado que recibe" onchange="rcElegirEntrega(this)"></select>
+          <button type="button" id="rcBtnEntregar" class="vz-btn-soft rc-auto" onclick="rcEntregarSel()"></button>
+          <button type="button" class="vz-btn-soft rc-auto" onclick="rcImprimir()"><i class="fa-solid fa-print"></i> Imprimir su hoja</button></div>
+        <div id="rcLista"></div>`;
+      root.innerHTML = h;
+      rcPintarNube();
+      if (!RC.carga && RC.items) { rcPintarResumen(); rcPintarLista(); }
+    }
+    function rcOpcEmp(sel, vacio) {
+      return `<option value="">${vacio}</option>` + rcEmpleados().map(n => `<option ${n === sel ? 'selected' : ''}>${rcEsc(n)}</option>`).join('');
+    }
+    function rcPintarResumen() {
+      const el = document.getElementById('rcResumen');
+      if (!el || !RC.items) return;
+      const et = [0, 1, 2].map(() => ({ refs: 0, falta: 0, sobra: 0, valor: 0 }));
+      const cont = {}, emp = {};
+      let n1 = 0, n2 = 0;
+      RC.items.forEach((it, i) => {
+        const c = rcCalc(i);
+        [c.d0, c.d1 ?? c.d0, c.final].forEach((d, k) => { if (d) { et[k].refs++; if (d < 0) et[k].falta -= d; else et[k].sobra += d; et[k].valor += d * it.p; } });
+        if (c.u1 !== null) n1++;
+        if (c.u2 !== null) n2++;
+        RC_FILTROS.forEach(([k, , f]) => { if (f(c)) cont[k] = (cont[k] || 0) + 1; });
+        [[c.e1, c.u1, 0], [c.e2, c.u2, 2]].forEach(([n, u, p]) => { if (n) { const o = emp[n] = emp[n] || [0, 0, 0, 0]; o[p + 1]++; if (u !== null) o[p]++; } });
+      });
+      const fila = (t, o) => `<tr><td>${t}</td><td><b>${rcFmt(o.refs)}</b></td><td>${rcFmt(rcRedondo(o.falta))}</td><td>${rcFmt(rcRedondo(o.sobra))}</td><td>${rcPesos(o.valor)}</td></tr>`;
+      const nombres = Object.keys(emp).sort((a, b) => a.localeCompare(b, 'es'));
+      el.innerHTML = `<div class="vz-card vz-scroll"><table class="vz-tabla"><thead><tr><th>Diferencias</th><th>Productos</th><th>Unidades que faltan</th><th>Unidades que sobran</th><th>Valor neto</th></tr></thead><tbody>
+        ${fila('Con el conteo', et[0])}${fila(`Después del reconteo 1 <span class="vz-mini">(${rcFmt(n1)} recontados)</span>`, et[1])}${fila(`Después del reconteo 2 <span class="vz-mini">(${rcFmt(n2)} recontados)</span>`, et[2])}</tbody></table></div>
+        ${nombres.length ? `<div class="vz-kpis">${nombres.map(n => { const o = emp[n]; return `<div class="vz-kpi"><div class="vz-kpi-n">${rcEsc(n)}</div>${o[1] ? `<div class="vz-kpi-d">Reconteo 1: <b>${o[0]}</b> de ${o[1]}</div>` : ''}${o[3] ? `<div class="vz-kpi-d">Reconteo 2: <b>${o[2]}</b> de ${o[3]}</div>` : ''}</div>`; }).join('')}</div>` : ''}`;
+      document.getElementById('rcChips').innerHTML = RC_FILTROS.map(([k, t]) => `<button type="button" class="vz-tab ${RC.filtro === k ? 'vz-tab-on' : ''}" onclick="RC.filtro='${k}';RC.limite=RC_PAGINA;RC.sel.clear();rcPintarResumen();rcPintarLista()">${t} (${rcFmt(cont[k] || 0)})</button>`).join('');
+      const fe = document.getElementById('rcFiltroEmp'), en = document.getElementById('rcEntregarA');
+      if (document.activeElement !== fe) fe.innerHTML = rcOpcEmp(RC.emp, 'Todos los empleados');
+      if (document.activeElement !== en) en.innerHTML = rcOpcEmp(RC.entregarA, 'Elegir empleado') + '<option value="__otro">Otro nombre…</option>';
+    }
+    function rcTd(d, id) { return `<span id="${id}" class="rc-dif ${d === null ? '' : d === 0 ? 'rc-cero' : d < 0 ? 'rc-neg' : 'rc-pos'}">${d === null ? '' : rcDif(d)}</span>`; }
+    function rcPintarLista() {
+      const el = document.getElementById('rcLista');
+      if (!el || !RC.items) return;
+      const ids = rcFiltrados(), ver = ids.slice(0, RC.limite);
+      RC.visibles = ver;
+      const enFiltro = new Set(ids);
+      Array.from(RC.sel).forEach(i => { if (!enFiltro.has(i)) RC.sel.delete(i); });
+      rcPintarBotonEntregar();
+      if (!ids.length) { el.innerHTML = '<div class="vz-card vz-vacio">No hay productos con este filtro.</div>'; return; }
+      const ronda = (i, c, n) => {
+        const e = n === 1 ? c.e1 : c.e2, u = n === 1 ? c.u1 : c.u2, d = n === 1 ? c.d1 : c.d2;
+        const cerrado = n === 2 && c.u1 === null && u === null;
+        return `<td class="rc-ronda" data-l="Reconteo ${n}"><select id="rcE${n}_${i}" class="rc-emp" aria-label="Empleado reconteo ${n} de ${rcEsc(c.it.r)}" onchange="rcAsignar(${i},${n},this)">${rcOpcEmp(e, 'Sin entregar')}</select></td>
+          <td class="rc-u" data-l="Unidades"><input id="rcU${n}_${i}" class="rc-num" type="text" inputmode="decimal" autocomplete="off" aria-label="Unidades reconteo ${n} de ${rcEsc(c.it.r)}" value="${rcFmt(u)}" ${cerrado ? 'disabled title="Primero anota el reconteo 1"' : ''} onfocus="this.select()" onchange="rcUnidades(${i},${n},this)" onkeydown="rcTecla(event,${i},${n})"></td>
+          <td class="rc-d" data-l="Diferencia">${rcTd(d, `rcD${n}_${i}`)}</td>`;
+      };
+      el.innerHTML = `<div class="rc-marco"><table class="rc-tabla"><thead><tr>
+        <th><input type="checkbox" id="rcTodas" aria-label="Seleccionar todos" ${ids.every(i => RC.sel.has(i)) ? 'checked' : ''} onchange="rcSelTodas(this.checked)"></th><th class="rc-l">Producto</th><th>Existencia</th><th>Conteo</th><th>Dif.</th>
+        <th class="rc-l rc-b">Reconteo 1</th><th>Unid.</th><th>Dif.</th><th class="rc-l rc-b">Reconteo 2</th><th>Unid.</th><th>Dif.</th></tr></thead><tbody>` +
+        ver.map(i => {
+          const c = rcCalc(i), it = c.it;
+          return `<tr><td class="rc-chk"><input type="checkbox" id="rcS_${i}" aria-label="Seleccionar ${rcEsc(it.r)}" ${RC.sel.has(i) ? 'checked' : ''} onchange="rcSel(${i},this.checked)"></td>
+          <td class="rc-prod"><b>${rcEsc(it.r)}</b> ${it.nc ? '<span class="vz-tag vz-tag-amber">No contado</span>' : ''}<div>${rcEsc(it.n)}</div>${it.c || it.t ? `<div class="vz-mini">${rcEsc([it.c, it.t].filter(Boolean).join(' · '))}</div>` : ''}<span id="rcEst_${i}">${rcHtmlEstado(c)}</span></td>
+          <td class="rc-n" data-l="Existencia">${rcFmt(it.e)}</td><td class="rc-n" data-l="Conteo">${it.q === null ? '—' : rcFmt(it.q)}</td><td class="rc-n" data-l="Diferencia">${rcTd(c.d0, 'rcD0_' + i)}</td>
+          ${ronda(i, c, 1)}${ronda(i, c, 2)}</tr>`;
+        }).join('') + `</tbody></table></div>
+        <div class="vz-mini">Se muestran ${rcFmt(ver.length)} de ${rcFmt(ids.length)}. ${ids.length > ver.length ? `<button type="button" class="vz-link" onclick="RC.limite+=RC_PAGINA;rcPintarLista()">Ver más</button>` : ''}</div>`;
+    }
+    function rcHtmlEstado(c) { const [t, k] = RC_ESTADOS[c.est]; return `<span class="vz-tag vz-tag-${k}">${t}</span>`; }
+    // Actualiza cifras sin redibujar la tabla, para no quitarle el cursor a quien está digitando
+    function rcActualizarFila(i) {
+      const est = document.getElementById('rcEst_' + i);
+      if (!est) return;
+      const c = rcCalc(i);
+      est.innerHTML = rcHtmlEstado(c);
+      [[1, c.e1, c.u1, c.d1], [2, c.e2, c.u2, c.d2]].forEach(([n, e, u, d]) => {
+        const s = document.getElementById(`rcE${n}_${i}`), inp = document.getElementById(`rcU${n}_${i}`);
+        if (s !== document.activeElement && s.value !== e) s.innerHTML = rcOpcEmp(e, 'Sin entregar');
+        inp.disabled = n === 2 && c.u1 === null && u === null;
+        if (inp !== document.activeElement) inp.value = rcFmt(u);
+        document.getElementById(`rcD${n}_${i}`).outerHTML = rcTd(d, `rcD${n}_${i}`);
+      });
+    }
+    function rcActualizarVisibles() {
+      (RC.visibles || []).forEach(rcActualizarFila);
+      rcPintarResumen(); rcPintarNube();
+    }
+    function rcAsignar(i, n, sel) {
+      const u = (state.users || []).find(x => String(x.name || '').trim() === sel.value);
+      rcMover({ [`${i}_a${n}`]: { n: sel.value, id: u ? u.id : '' } });
+      rcPintarResumen();
+    }
+    function rcUnidades(i, n, inp) {
+      const u = rcNum(inp.value);
+      const previo = rcMov(i, 'c' + n);
+      if (Number.isNaN(u) || u < 0) { alert('Escribe solo la cantidad de unidades, por ejemplo 24.'); inp.value = rcFmt(previo ? previo.u : null); return; }
+      if (u !== (previo ? previo.u : null)) rcMover({ [`${i}_c${n}`]: { u } });
+      inp.value = rcFmt(u);
+      rcActualizarFila(i); rcPintarResumen();
+    }
+    function rcTecla(ev, i, n) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      ev.target.blur();
+      const lista = RC.visibles || [];
+      for (let p = lista.indexOf(i) + 1; p < lista.length; p++) {
+        const sig = document.getElementById(`rcU${n}_${lista[p]}`);
+        if (sig && !sig.disabled) { sig.focus(); return; }
+      }
+    }
+    function rcSel(i, on) {
+      if (on) RC.sel.add(i); else RC.sel.delete(i);
+      rcPintarBotonEntregar();
+    }
+    function rcSelTodas(on) {
+      rcFiltrados().forEach(i => { if (on) RC.sel.add(i); else RC.sel.delete(i); });
+      (RC.visibles || []).forEach(i => { const c = document.getElementById('rcS_' + i); if (c) c.checked = on; });
+      rcPintarBotonEntregar();
+    }
+    function rcPintarBotonEntregar() {
+      const b = document.getElementById('rcBtnEntregar');
+      if (!b) return;
+      b.disabled = !RC.sel.size;
+      b.textContent = RC.sel.size ? `Entregar ${rcFmt(RC.sel.size)} seleccionado(s)` : 'Selecciona productos en la lista';
+    }
+    function rcElegirEntrega(sel) {
+      if (sel.value === '__otro') {
+        const n = String(prompt('Nombre de quien hace el reconteo:') || '').trim();
+        if (n) RC.extra.push(n);
+        RC.entregarA = n;
+        sel.blur();
+        rcPintarResumen(); rcPintarLista();
+      } else RC.entregarA = sel.value;
+    }
+    function rcEntregarSel() {
+      if (!RC.entregarA) { alert('Elige el empleado que recibe el reconteo.'); return; }
+      const n = RC.ronda, ids = Array.from(RC.sel);
+      const listos = ids.filter(i => n === 1 || rcCalc(i).u1 !== null);
+      if (!listos.length) { alert('Estos productos todavía no tienen el reconteo 1.'); return; }
+      const u = (state.users || []).find(x => String(x.name || '').trim() === RC.entregarA);
+      const cambios = {};
+      listos.forEach(i => { cambios[`${i}_a${n}`] = { n: RC.entregarA, id: u ? u.id : '' }; });
+      rcMover(cambios);
+      RC.sel.clear();
+      rcPintarResumen(); rcPintarLista();
+      if (listos.length < ids.length) alert(`Se entregaron ${listos.length}. Los otros ${ids.length - listos.length} todavía no tienen el reconteo 1.`);
+    }
+    function rcImprimir() {
+      const n = RC.ronda, quien = RC.entregarA;
+      if (!quien) { alert('Elige el empleado para imprimir su hoja.'); return; }
+      const ids = RC.items.map((_, i) => i).filter(i => { const c = rcCalc(i); return (n === 1 ? c.e1 : c.e2) === quien && (n === 1 ? c.u1 : c.u2) === null; });
+      if (!ids.length) { alert(`${quien} no tiene productos pendientes en el reconteo ${n}.`); return; }
+      ids.sort((a, b) => RC.items[a].r.localeCompare(RC.items[b].r, 'es', { numeric: true }));
+      const meta = RC.metas.find(m => m.rid === RC.rid) || {};
+      const w = window.open('', '_blank');
+      if (!w) { alert('El navegador bloqueó la ventana. Permite ventanas emergentes para imprimir.'); return; }
+      // La hoja no lleva la existencia ni el conteo anterior, para que el reconteo sea a ciegas
+      w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Reconteo ${n} - ${rcEsc(quien)}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px;color:#000}h1{font-size:18px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #555;padding:7px 8px;text-align:left}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}.u{width:110px}.o{width:170px}</style></head><body>
+        <h1>Reconteo ${n}: ${rcEsc(quien)}</h1><div>${rcEsc(meta.nombre)} · ${rcEsc(new Date().toLocaleDateString('es-CO'))} · ${ids.length} producto(s)</div>
+        <table><thead><tr><th>Código</th><th>Producto</th><th class="u">Unidades</th><th class="o">Observación</th></tr></thead><tbody>${ids.map(i => { const it = RC.items[i]; return `<tr><td><b>${rcEsc(it.r)}</b></td><td>${rcEsc([it.n, it.c, it.t].filter(Boolean).join(' · '))}</td><td></td><td></td></tr>`; }).join('')}</tbody></table>
+        <p style="margin-top:36px">Firma: ______________________________</p></body></html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(() => w.print(), 300);
+    }
+    function rcExcel() {
+      const filas = RC.items.map((it, i) => {
+        const c = rcCalc(i);
+        return { 'Código': it.r, 'Nombre': it.n, 'Color': it.c || '', 'Talla': it.t || '', 'Categoría': it.k || '', 'Marca': it.m || '', 'Existencia': it.e, 'Conteo': it.q ?? '', 'Diferencia conteo': c.d0,
+          'Reconteo 1 entregado a': c.e1, 'Reconteo 1': c.u1 ?? '', 'Diferencia reconteo 1': c.d1 ?? '', 'Reconteo 2 entregado a': c.e2, 'Reconteo 2': c.u2 ?? '', 'Diferencia reconteo 2': c.d2 ?? '',
+          'Estado': RC_ESTADOS[c.est][0], 'Unidades finales': c.u2 ?? c.u1 ?? it.q ?? '', 'Ajuste final': c.final, 'Precio compra': it.p, 'Valor ajuste': rcRedondo(c.final * it.p) };
+      });
+      const wb = XLSX.utils.book_new();
+      const con = filas.filter((_, i) => rcCalc(i).est !== 'ok');
+      if (con.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(con), 'Con diferencia');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), 'Todos');
+      const meta = RC.metas.find(m => m.rid === RC.rid) || {};
+      XLSX.writeFile(wb, `Reconteo ${String(meta.nombre || '').normalize('NFD').replace(/[^\w -]/g, '').replace(/\s+/g, ' ').slice(0, 60).trim()} ${getLocalDateStr(0)}.xlsx`);
+    }
+    function renderReconteoView() { rcIniciarNube(); rcRender(); }
   </script>
   <!-- v91: REGISTRO DE VISITAS, CLIENTES NUEVOS Y LLAMADAS (reemplaza el formulario externo + Excel "Clientes nuevos") -->
   <script>
