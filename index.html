@@ -131,6 +131,12 @@
     .rc-aviso { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin:0 0 .7rem; font-size:.88rem; }
     .rc-ok { border:1px solid #16a34a; background:#fff; color:#166534; font-size:.74rem; font-weight:700; border-radius:.5rem; padding:.25rem .55rem; margin:.2rem 0 0 .15rem; white-space:nowrap; }
     .rc-pon { font-size:.8rem !important; color:#0f172a !important; }
+    .rc-cod { display:inline-block; font-weight:700; cursor:pointer; border-radius:.35rem; padding:.05rem .25rem; margin-left:-.25rem; }
+    .rc-cod:hover, .rc-cod:focus-visible { background:#dbeafe; outline:none; }
+    .rc-cod i { font-size:.72rem; color:#0b74b5; margin-left:.35rem; }
+    .rc-cod.rc-copiado i { display:none; }
+    .rc-cod.rc-copiado { background:#15803d; color:#fff; }
+    .rc-cod.rc-copiado::after { content:'Copiado'; font-size:.72rem; margin-left:.35rem; }
     .rc-rangos { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin:0 0 .9rem; font-size:.85rem; color:#334155; }
     .rc-mont { background:#15803d; color:#fff; border-color:#15803d; }
     .rc-mont:hover { background:#166534 !important; }
@@ -4057,7 +4063,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v118';
+      mainPayload._appVersion = 'v119';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -24297,7 +24303,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v118';
+    const DHOGAR_VERSION = 'v119';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -28189,7 +28195,7 @@ function _pachibaFormatoCOP(n) {
         ver.map(i => {
           const c = rcCalc(i), it = c.it;
           return `<tr class="${c.est === 'mont' || c.est === 'aj' ? 'rc-montado' : ''}"><td class="rc-chk"><input type="checkbox" id="rcS_${i}" aria-label="Seleccionar ${rcEsc(it.r)}" ${RC.sel.has(i) ? 'checked' : ''} onchange="rcSel(${i},this.checked)"></td>
-          <td class="rc-prod"><b>${rcEsc(it.r)}</b> ${it.nc ? '<span class="vz-tag vz-tag-amber">No contado</span>' : ''}<div>${rcEsc(it.n)}</div>${it.c || it.t ? `<div class="vz-mini">${rcEsc([it.c, it.t].filter(Boolean).join(' · '))}</div>` : ''}<span id="rcEst_${i}">${rcHtmlEstado(c, i)}</span></td>
+          <td class="rc-prod"><span class="rc-cod" role="button" tabindex="0" title="Toca para copiar el código" onclick="rcCopiar(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();rcCopiar(this)}">${rcEsc(it.r)}<i class="fa-solid fa-copy"></i></span> ${it.nc ? '<span class="vz-tag vz-tag-amber">No contado</span>' : ''}<div>${rcEsc(it.n)}</div>${it.c || it.t ? `<div class="vz-mini">${rcEsc([it.c, it.t].filter(Boolean).join(' · '))}</div>` : ''}<span id="rcEst_${i}">${rcHtmlEstado(c, i)}</span></td>
           <td class="rc-n" data-l="Existencia">${rcFmt(it.e)}<div id="rcH_${i}" class="rc-hoy">${rcTxtHoy(c.exis, it.e)}</div></td><td class="rc-n" data-l="Conteo">${rcFmt(it.q ?? 0)}<div id="rcQ_${i}" class="rc-hoy">${rcTxtHoy(c.prog, it.q)}</div></td><td class="rc-n" data-l="Diferencia">${rcTd(c.dHoy, 'rcD0_' + i)}</td>
           ${ronda(i, c, 1)}${ronda(i, c, 2)}</tr>`;
         }).join('') + `</tbody></table></div>
@@ -28205,6 +28211,29 @@ function _pachibaFormatoCOP(n) {
       if (c.final === 0 || c.est === 'aj') return tag + cambio + poner;
       return `${tag}${cambio}${poner}<div class="rc-dec"><button type="button" class="rc-ok" title="Aceptar la diferencia de ${rcDif(c.final)} sin ajustar el inventario" onclick="rcDecidir(${i},'ok')"><i class="fa-solid fa-check"></i> OK, sin ajustar</button><button type="button" class="rc-ok rc-aj" title="No se encontró: hay que ajustar ${rcDif(c.final)} en el programa administrativo" onclick="rcDecidir(${i},'aj')"><i class="fa-solid fa-pen"></i> Ajustar</button></div>`;
     }
+    // El letrero "Copiado" va por CSS para que no entre en lo que se selecciona
+    async function rcCopiar(el) {
+      const txt = el.textContent.trim();
+      try { await navigator.clipboard.writeText(txt); }
+      catch (e) {
+        const t = document.createElement('textarea');
+        t.value = txt; t.style.cssText = 'position:fixed;top:0;opacity:0'; t.readOnly = true;
+        document.body.appendChild(t); t.select();
+        const bien = document.execCommand('copy');
+        t.remove();
+        if (!bien) return;
+      }
+      el.classList.add('rc-copiado');
+      setTimeout(() => el.classList.remove('rc-copiado'), 1500);
+    }
+    // En Windows el doble clic selecciona también el espacio que sigue: al copiar un texto de una sola línea se quita
+    document.addEventListener('copy', ev => {
+      if (ev.defaultPrevented || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+      const sel = String(window.getSelection()), txt = sel.trim();
+      if (!txt || txt === sel || /[\n\t]/.test(txt)) return;
+      ev.clipboardData.setData('text/plain', txt);
+      ev.preventDefault();
+    });
     function rcTxtHoy(hoy, antes) { return hoy !== (antes ?? 0) ? 'hoy ' + rcFmt(hoy) : ''; }
     function rcDecidir(i, que) {
       const c = rcCalc(i);
