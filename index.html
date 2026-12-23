@@ -4029,7 +4029,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v108';
+      mainPayload._appVersion = 'v109';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -24258,7 +24258,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v108';
+    const DHOGAR_VERSION = 'v109';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -27645,15 +27645,15 @@ function _pachibaFormatoCOP(n) {
     }
     const RC_ESTADOS = {
       ok: ['Cuadra', 'ok'], p1: ['Falta reconteo 1', 'amber'], p2: ['Falta reconteo 2', 'amber'],
-      c1: ['Cuadró en reconteo 1', 'ok'], c2: ['Cuadró en reconteo 2', 'ok'], fin: ['Sigue con diferencia', 'rose']
+      c1: ['Cuadró en reconteo 1', 'ok'], c2: ['Cuadró en reconteo 2', 'ok'], fin: ['Reconteo 2 con diferencia', 'rose']
     };
     const RC_FILTROS = [
       ['dif', 'Con diferencia', c => c.est !== 'ok'],
       ['sa', 'Sin entregar', c => (c.est === 'p1' && !c.e1) || (c.est === 'p2' && !c.e2)],
       ['p1', 'Falta reconteo 1', c => c.est === 'p1'],
       ['p2', 'Falta reconteo 2', c => c.est === 'p2'],
+      ['fin', 'Reconteo 2 con diferencia', c => c.est === 'fin'],
       ['cuadro', 'Cuadraron al recontar', c => c.est === 'c1' || c.est === 'c2'],
-      ['fin', 'Siguen con diferencia', c => c.est === 'fin'],
       ['nc', 'No contados', c => !!c.it.nc],
       ['todas', 'Todos', () => true]
     ];
