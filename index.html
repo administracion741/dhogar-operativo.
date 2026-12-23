@@ -125,6 +125,12 @@
     .rc-res { margin:.9rem 0; font-size:.95rem; color:#0f172a; }
     #rcRoot button:disabled { opacity:.55; cursor:not-allowed; }
     .rc-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.9rem; }
+    .rc-chips { margin-bottom:.7rem; }
+    .rc-entrega-caja { background:#f8fafc; border-style:dashed; border-color:#94a3b8; }
+    .rc-entrega-caja summary { cursor:pointer; font-size:.9rem; font-weight:700; color:#334155; }
+    .rc-entrega-caja[open] summary { margin-bottom:.7rem; }
+    .rc-ok { border:1px solid #16a34a; background:#fff; color:#166534; font-size:.74rem; font-weight:700; border-radius:.5rem; padding:.25rem .55rem; margin:.2rem 0 0 .15rem; white-space:nowrap; }
+    .rc-ok:hover { background:#dcfce7; }
     .rc-entrega { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; font-size:.9rem; }
     .rc-marco { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; overflow-x:auto; }
     .rc-tabla { width:100%; border-collapse:collapse; font-size:.82rem; color:#0f172a; }
@@ -140,6 +146,16 @@
     .rc-emp { width:130px; border:1px solid #cbd5e1; border-radius:.5rem; padding:.4rem; background:#fff; color:#0f172a; font-size:.78rem; }
     .rc-num { width:76px; border:1px solid #cbd5e1; border-radius:.5rem; padding:.4rem .5rem; text-align:right; font-weight:700; background:#fff; color:#0f172a; }
     .rc-num:focus, .rc-emp:focus { outline:2px solid #7cc0ea; border-color:#0b74b5; }
+    .rc-u { white-space:nowrap; }
+    .rc-calc { width:32px; height:32px; margin-left:.25rem; border:1px solid #bae0f7; border-radius:.5rem; background:#eaf6fd; color:#0b5f93; vertical-align:middle; }
+    .rc-det { max-width:115px; white-space:normal; font-size:.7rem; color:#475569; }
+    .rc-dlg { width:min(94vw,520px); margin:auto; border:0; border-radius:1.1rem; padding:1.2rem; color:#0f172a; box-shadow:0 20px 50px rgba(15,23,42,.35); }
+    .rc-dlg::backdrop { background:rgba(15,23,42,.5); }
+    @media (max-width:640px) { .rc-dlg { margin:.8rem auto auto 3vw; padding:1rem; } }
+    .rc-dlg-t { font-size:1.05rem; font-weight:800; }
+    .rc-linea { display:grid; grid-template-columns:1fr auto 1.2fr 1.6fr; align-items:center; gap:.45rem; margin-bottom:.45rem; }
+    .rc-linea .vz-in { min-width:0; padding:.6rem; }
+    .rc-linea-t { font-size:.72rem; font-weight:700; color:#475569; margin:.8rem 0 .2rem; }
     .rc-num:disabled { background:#f1f5f9; }
     .rc-chk input, #rcTodas { width:1.05rem; height:1.05rem; }
     @media (max-width:900px) {
@@ -158,6 +174,8 @@
       .rc-tabla .rc-ronda { grid-column:span 3; border:0; } .rc-tabla .rc-u { grid-column:span 2; } .rc-tabla .rc-d { grid-column:span 1; }
       .rc-d .rc-dif { display:block; padding-top:.5rem; }
       .rc-emp, .rc-num { width:100%; font-size:16px; }
+      .rc-tabla .rc-u { display:flex; flex-wrap:wrap; align-content:flex-start; } .rc-tabla td.rc-u::before { width:100%; } .rc-u .rc-num { flex:1; width:0; min-width:0; } .rc-calc { width:36px; height:auto; }
+      .rc-ok { padding:.5rem .8rem; font-size:.82rem; }
     }
   </style>
 <style id="cn93-css">
@@ -4029,7 +4047,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v109';
+      mainPayload._appVersion = 'v110';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -24258,7 +24276,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v109';
+    const DHOGAR_VERSION = 'v110';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -27603,7 +27621,8 @@ function _pachibaFormatoCOP(n) {
     //   reconteo_<rid>          { _tipo:'reconteo', rid, nombre, ... }           datos del inventario cargado
     //   reconteo_<rid>_b<N>     { _tipo:'reconteo_base', json }                  archivo original en trozos; no se modifica
     //   reconteo_<rid>_m<N>     { _tipo:'reconteo_mov', rid, v:{ clave: json } } entregas y reconteos, 500 productos por documento
-    // Clave de un movimiento: <posición>_a1|_a2 (a quién se entregó) y <posición>_c1|_c2 (unidades recontadas). Cada una
+    // Clave de un movimiento: <posición>_a1|_a2 (a quién se entregó), <posición>_c1|_c2 (unidades recontadas) y
+    // <posición>_ok (diferencia aceptada sin ajustar, con la diferencia que se aceptó). Cada una
     // se escribe sola (merge): dos personas trabajando a la vez no se pisan. Nunca se borran, se guardan en null.
     const RC_LS_PEND = 'dhogar_reconteo_pend_v108';
     const RC_LS_RID = 'dhogar_reconteo_rid_v108';
@@ -27626,6 +27645,24 @@ function _pachibaFormatoCOP(n) {
       else s = s.replace(',', '.');
       return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
     }
+    // Suma escrita a mano: "4x100+35" (también * o "por"). Devuelve { u: total, f: detalle } ; u = NaN si no se entiende.
+    // Detalle guardado junto al reconteo: { l: [[cajas, unidades por caja, lugar], ...], s: unidades sueltas }
+    function rcSuma(txt) {
+      const t = String(txt ?? '').toLowerCase().replace(/por|[×*]/g, 'x');
+      if (!/[x+]/.test(t)) return { u: rcNum(txt), f: null };
+      const f = { l: [], s: 0 };
+      for (const parte of t.split('+')) {
+        const n = parte.split('x').map(rcNum);
+        if (n.length > 2 || n.some(v => v === null || Number.isNaN(v) || v < 0)) return { u: NaN, f: null };
+        if (n.length === 2) f.l.push([n[0], n[1], '']); else f.s += n[0];
+      }
+      return { u: rcTotal(f), f };
+    }
+    function rcTotal(f) { return rcRedondo(f.l.reduce((s, [c, u]) => s + c * u, 0) + f.s); }
+    function rcTxtSuma(m) {
+      if (!m || m.u === null || !m.f) return '';
+      return m.f.l.map(([c, u, d]) => `${rcFmt(c)} × ${rcFmt(u)}${d ? ' (' + d + ')' : ''}`).concat(m.f.s ? [rcFmt(m.f.s) + (m.f.l.length ? ' sueltas' : '')] : []).join(' + ');
+    }
     function rcRedondo(n) { return Math.round(n * 1000) / 1000; }
     function puedeUsarReconteo(u = currentUser) { return !!u && (u.role === 'admin' || hasPerm('inventario_reconteo', u)); }
 
@@ -27641,19 +27678,25 @@ function _pachibaFormatoCOP(n) {
       if (u2 !== null) est = d2 === 0 ? 'c2' : 'fin';
       else if (u1 !== null) est = d1 === 0 ? 'c1' : 'p2';
       else est = d0 === 0 ? 'ok' : 'p1';
-      return { it, e1: (a1 && a1.n) || '', e2: (a2 && a2.n) || '', u1, u2, d0, d1, d2, est, final: d2 ?? d1 ?? d0 };
+      const final = d2 ?? d1 ?? d0;
+      // v110: diferencia aceptada con OK, sin ajustar. Si después cambia el conteo, ese OK ya no vale
+      const ok = rcMov(i, 'ok');
+      if (ok && ok.ok && final !== 0 && ok.d === final) est = 'acep';
+      return { it, e1: (a1 && a1.n) || '', e2: (a2 && a2.n) || '', u1, u2, d0, d1, d2, est, final, ok };
     }
     const RC_ESTADOS = {
       ok: ['Cuadra', 'ok'], p1: ['Falta reconteo 1', 'amber'], p2: ['Falta reconteo 2', 'amber'],
-      c1: ['Cuadró en reconteo 1', 'ok'], c2: ['Cuadró en reconteo 2', 'ok'], fin: ['Reconteo 2 con diferencia', 'rose']
+      c1: ['Cuadró en reconteo 1', 'ok'], c2: ['Cuadró en reconteo 2', 'ok'], fin: ['Reconteo 2 con diferencia', 'rose'], acep: ['OK, sin ajustar', 'ok']
     };
     const RC_FILTROS = [
-      ['dif', 'Con diferencia', c => c.est !== 'ok'],
+      ['dif', 'Con diferencia', c => c.final !== 0 && c.est !== 'acep'],
       ['sa', 'Sin entregar', c => (c.est === 'p1' && !c.e1) || (c.est === 'p2' && !c.e2)],
       ['p1', 'Falta reconteo 1', c => c.est === 'p1'],
       ['p2', 'Falta reconteo 2', c => c.est === 'p2'],
+      ['rec', 'Recontados con diferencia', c => (c.u1 !== null || c.u2 !== null) && c.final !== 0 && c.est !== 'acep'],
       ['fin', 'Reconteo 2 con diferencia', c => c.est === 'fin'],
       ['cuadro', 'Cuadraron al recontar', c => c.est === 'c1' || c.est === 'c2'],
+      ['acep', 'OK, sin ajustar', c => c.est === 'acep'],
       ['nc', 'No contados', c => !!c.it.nc],
       ['todas', 'Todos', () => true]
     ];
@@ -27780,6 +27823,8 @@ function _pachibaFormatoCOP(n) {
     function rcCuantosPend() { return Object.values(RC.pend).reduce((s, p) => s + Object.keys(p).length, 0); }
     setInterval(() => { if (rcCuantosPend()) rcSubir(); }, 30000);
     window.addEventListener('online', () => rcSubir());
+    // v110: si la página se cierra o se recarga con un reconteo a medio digitar, se guarda antes de salir
+    window.addEventListener('pagehide', () => { const a = document.activeElement; if (a && a.classList.contains('rc-num') && a.value !== a.defaultValue && !Number.isNaN(rcSuma(a.value).u)) a.dispatchEvent(new Event('change')); });
     function rcPintarNube() {
       const el = document.getElementById('rcNube');
       if (!el) return;
@@ -27910,17 +27955,17 @@ function _pachibaFormatoCOP(n) {
       else if (!meta) h += `<div class="vz-card vz-vacio">${RC.listo ? 'Carga el Excel de auditoría con las columnas Código, Existencia y Conteo. Aquí verás qué productos tienen diferencia y a quién le entregas el reconteo.' : 'Conectando con la nube…'}</div>`;
       else if (RC.errorBase) h += `<div class="vz-card vz-vacio">No se pudo abrir este inventario (${rcEsc(RC.errorBase)}). <button type="button" class="vz-link" onclick="rcAbrir(RC.rid)">Intentar de nuevo</button></div>`;
       else if (!RC.items) h += `<div class="vz-card vz-vacio">Abriendo inventario…</div>`;
-      else h += `<div id="rcResumen"></div><div id="rcChips" class="rc-chips"></div>
-        <div class="vz-card vz-filtros">
+      else h += `<div id="rcResumen"></div>
+        <div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-filter"></i> Qué productos ver</div><div id="rcChips" class="rc-chips"></div><div class="vz-filtros">
           <input id="rcBuscar" class="vz-in" placeholder="Buscar código o nombre" value="${rcEsc(RC.buscar)}" oninput="RC.buscar=this.value;RC.limite=RC_PAGINA;rcPintarLista()">
           <select id="rcFiltroEmp" class="vz-in" aria-label="Empleado" onchange="RC.emp=this.value;RC.limite=RC_PAGINA;rcPintarLista()"></select>
           <select class="vz-in" aria-label="Orden" onchange="RC.orden=this.value;rcPintarLista()">${[['valor', 'Mayor valor de diferencia'], ['unidades', 'Más unidades de diferencia'], ['codigo', 'Por código'], ['archivo', 'Orden del archivo']].map(([k, t]) => `<option value="${k}" ${RC.orden === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-        </div>
-        <div class="vz-card rc-entrega"><b>Entregar</b>
+        </div></div>
+        <details id="rcEntrega" class="vz-card rc-entrega-caja" ${RC.entregaAbierta ? 'open' : ''} ontoggle="RC.entregaAbierta=this.open"><summary>Entregar productos a un empleado o imprimir su hoja</summary><div class="rc-entrega"><span>Entregar para el</span>
           <select class="vz-in rc-auto" aria-label="Número de reconteo" onchange="RC.ronda=Number(this.value)"><option value="1" ${RC.ronda === 1 ? 'selected' : ''}>Reconteo 1</option><option value="2" ${RC.ronda === 2 ? 'selected' : ''}>Reconteo 2</option></select>
           <span>a</span><select id="rcEntregarA" class="vz-in rc-auto" aria-label="Empleado que recibe" onchange="rcElegirEntrega(this)"></select>
           <button type="button" id="rcBtnEntregar" class="vz-btn-soft rc-auto" onclick="rcEntregarSel()"></button>
-          <button type="button" class="vz-btn-soft rc-auto" onclick="rcImprimir()"><i class="fa-solid fa-print"></i> Imprimir su hoja</button></div>
+          <button type="button" class="vz-btn-soft rc-auto" onclick="rcImprimir()"><i class="fa-solid fa-print"></i> Imprimir su hoja</button></div></details>
         <div id="rcLista"></div>`;
       root.innerHTML = h;
       rcPintarNube();
@@ -27935,9 +27980,12 @@ function _pachibaFormatoCOP(n) {
       const et = [0, 1, 2].map(() => ({ refs: 0, falta: 0, sobra: 0, valor: 0 }));
       const cont = {}, emp = {};
       let n1 = 0, n2 = 0;
+      const ac = { refs: 0, falta: 0, sobra: 0, valor: 0 };
       RC.items.forEach((it, i) => {
         const c = rcCalc(i);
-        [c.d0, c.d1 ?? c.d0, c.final].forEach((d, k) => { if (d) { et[k].refs++; if (d < 0) et[k].falta -= d; else et[k].sobra += d; et[k].valor += d * it.p; } });
+        const sumar = (o, d) => { if (d) { o.refs++; if (d < 0) o.falta -= d; else o.sobra += d; o.valor += d * it.p; } };
+        [c.d0, c.d1 ?? c.d0, c.final].forEach((d, k) => sumar(et[k], d));
+        if (c.est === 'acep') sumar(ac, c.final);
         if (c.u1 !== null) n1++;
         if (c.u2 !== null) n2++;
         RC_FILTROS.forEach(([k, , f]) => { if (f(c)) cont[k] = (cont[k] || 0) + 1; });
@@ -27946,7 +27994,7 @@ function _pachibaFormatoCOP(n) {
       const fila = (t, o) => `<tr><td>${t}</td><td><b>${rcFmt(o.refs)}</b></td><td>${rcFmt(rcRedondo(o.falta))}</td><td>${rcFmt(rcRedondo(o.sobra))}</td><td>${rcPesos(o.valor)}</td></tr>`;
       const nombres = Object.keys(emp).sort((a, b) => a.localeCompare(b, 'es'));
       el.innerHTML = `<div class="vz-card vz-scroll"><table class="vz-tabla"><thead><tr><th>Diferencias</th><th>Productos</th><th>Unidades que faltan</th><th>Unidades que sobran</th><th>Valor neto</th></tr></thead><tbody>
-        ${fila('Con el conteo', et[0])}${fila(`Después del reconteo 1 <span class="vz-mini">(${rcFmt(n1)} recontados)</span>`, et[1])}${fila(`Después del reconteo 2 <span class="vz-mini">(${rcFmt(n2)} recontados)</span>`, et[2])}</tbody></table></div>
+        ${fila('Con el conteo', et[0])}${fila(`Después del reconteo 1 <span class="vz-mini">(${rcFmt(n1)} recontados)</span>`, et[1])}${fila(`Después del reconteo 2 <span class="vz-mini">(${rcFmt(n2)} recontados)</span>`, et[2])}${ac.refs ? fila('De esas, con OK sin ajustar', ac) : ''}</tbody></table></div>
         ${nombres.length ? `<div class="vz-kpis">${nombres.map(n => { const o = emp[n]; return `<div class="vz-kpi"><div class="vz-kpi-n">${rcEsc(n)}</div>${o[1] ? `<div class="vz-kpi-d">Reconteo 1: <b>${o[0]}</b> de ${o[1]}</div>` : ''}${o[3] ? `<div class="vz-kpi-d">Reconteo 2: <b>${o[2]}</b> de ${o[3]}</div>` : ''}</div>`; }).join('')}</div>` : ''}`;
       document.getElementById('rcChips').innerHTML = RC_FILTROS.map(([k, t]) => `<button type="button" class="vz-tab ${RC.filtro === k ? 'vz-tab-on' : ''}" onclick="RC.filtro='${k}';RC.limite=RC_PAGINA;RC.sel.clear();rcPintarResumen();rcPintarLista()">${t} (${rcFmt(cont[k] || 0)})</button>`).join('');
       const fe = document.getElementById('rcFiltroEmp'), en = document.getElementById('rcEntregarA');
@@ -27967,7 +28015,7 @@ function _pachibaFormatoCOP(n) {
         const e = n === 1 ? c.e1 : c.e2, u = n === 1 ? c.u1 : c.u2, d = n === 1 ? c.d1 : c.d2;
         const cerrado = n === 2 && c.u1 === null && u === null;
         return `<td class="rc-ronda" data-l="Reconteo ${n}"><select id="rcE${n}_${i}" class="rc-emp" aria-label="Empleado reconteo ${n} de ${rcEsc(c.it.r)}" onchange="rcAsignar(${i},${n},this)">${rcOpcEmp(e, 'Sin entregar')}</select></td>
-          <td class="rc-u" data-l="Unidades"><input id="rcU${n}_${i}" class="rc-num" type="text" inputmode="decimal" autocomplete="off" aria-label="Unidades reconteo ${n} de ${rcEsc(c.it.r)}" value="${rcFmt(u)}" ${cerrado ? 'disabled title="Primero anota el reconteo 1"' : ''} onfocus="this.select()" onchange="rcUnidades(${i},${n},this)" onkeydown="rcTecla(event,${i},${n})"></td>
+          <td class="rc-u" data-l="Unidades"><input id="rcU${n}_${i}" class="rc-num" type="text" inputmode="decimal" autocomplete="off" aria-label="Unidades reconteo ${n} de ${rcEsc(c.it.r)}" value="${rcFmt(u)}" ${cerrado ? 'disabled title="Primero anota el reconteo 1"' : ''} onfocus="this.select()" onchange="rcUnidades(${i},${n},this)" onkeydown="rcTecla(event,${i},${n})"><button type="button" id="rcB${n}_${i}" class="rc-calc" title="Sumar cajas y unidades" aria-label="Sumar cajas y unidades del reconteo ${n} de ${rcEsc(c.it.r)}" ${cerrado ? 'disabled' : ''} onclick="rcAbrirSuma(${i},${n})"><i class="fa-solid fa-calculator"></i></button><div id="rcF${n}_${i}" class="rc-det">${rcEsc(rcTxtSuma(rcMov(i, 'c' + n)))}</div></td>
           <td class="rc-d" data-l="Diferencia">${rcTd(d, `rcD${n}_${i}`)}</td>`;
       };
       el.innerHTML = `<div class="rc-marco"><table class="rc-tabla"><thead><tr>
@@ -27976,23 +28024,33 @@ function _pachibaFormatoCOP(n) {
         ver.map(i => {
           const c = rcCalc(i), it = c.it;
           return `<tr><td class="rc-chk"><input type="checkbox" id="rcS_${i}" aria-label="Seleccionar ${rcEsc(it.r)}" ${RC.sel.has(i) ? 'checked' : ''} onchange="rcSel(${i},this.checked)"></td>
-          <td class="rc-prod"><b>${rcEsc(it.r)}</b> ${it.nc ? '<span class="vz-tag vz-tag-amber">No contado</span>' : ''}<div>${rcEsc(it.n)}</div>${it.c || it.t ? `<div class="vz-mini">${rcEsc([it.c, it.t].filter(Boolean).join(' · '))}</div>` : ''}<span id="rcEst_${i}">${rcHtmlEstado(c)}</span></td>
+          <td class="rc-prod"><b>${rcEsc(it.r)}</b> ${it.nc ? '<span class="vz-tag vz-tag-amber">No contado</span>' : ''}<div>${rcEsc(it.n)}</div>${it.c || it.t ? `<div class="vz-mini">${rcEsc([it.c, it.t].filter(Boolean).join(' · '))}</div>` : ''}<span id="rcEst_${i}">${rcHtmlEstado(c, i)}</span></td>
           <td class="rc-n" data-l="Existencia">${rcFmt(it.e)}</td><td class="rc-n" data-l="Conteo">${it.q === null ? '—' : rcFmt(it.q)}</td><td class="rc-n" data-l="Diferencia">${rcTd(c.d0, 'rcD0_' + i)}</td>
           ${ronda(i, c, 1)}${ronda(i, c, 2)}</tr>`;
         }).join('') + `</tbody></table></div>
         <div class="vz-mini">Se muestran ${rcFmt(ver.length)} de ${rcFmt(ids.length)}. ${ids.length > ver.length ? `<button type="button" class="vz-link" onclick="RC.limite+=RC_PAGINA;rcPintarLista()">Ver más</button>` : ''}</div>`;
     }
-    function rcHtmlEstado(c) { const [t, k] = RC_ESTADOS[c.est]; return `<span class="vz-tag vz-tag-${k}">${t}</span>`; }
+    function rcHtmlEstado(c, i) {
+      const [t, k] = RC_ESTADOS[c.est];
+      const tag = `<span class="vz-tag vz-tag-${k}">${t}</span>`;
+      if (c.est === 'acep') return `${tag}<span class="vz-mini"> ${rcEsc(c.ok.por)}, ${rcEsc(new Date(c.ok.ts).toLocaleDateString('es-CO'))}</span> <button type="button" class="vz-link" onclick="rcAceptar(${i},false)">Deshacer</button>`;
+      return tag + (c.final !== 0 ? `<button type="button" class="rc-ok" title="Aceptar la diferencia de ${rcDif(c.final)} sin ajustar el inventario" onclick="rcAceptar(${i},true)"><i class="fa-solid fa-check"></i> OK, sin ajustar</button>` : '');
+    }
+    function rcAceptar(i, si) {
+      rcMover({ [`${i}_ok`]: { ok: si, d: rcCalc(i).final } });
+      rcPintarResumen(); rcPintarLista();
+    }
     // Actualiza cifras sin redibujar la tabla, para no quitarle el cursor a quien está digitando
     function rcActualizarFila(i) {
       const est = document.getElementById('rcEst_' + i);
       if (!est) return;
       const c = rcCalc(i);
-      est.innerHTML = rcHtmlEstado(c);
+      est.innerHTML = rcHtmlEstado(c, i);
       [[1, c.e1, c.u1, c.d1], [2, c.e2, c.u2, c.d2]].forEach(([n, e, u, d]) => {
         const s = document.getElementById(`rcE${n}_${i}`), inp = document.getElementById(`rcU${n}_${i}`);
         if (s !== document.activeElement && s.value !== e) s.innerHTML = rcOpcEmp(e, 'Sin entregar');
-        inp.disabled = n === 2 && c.u1 === null && u === null;
+        inp.disabled = document.getElementById(`rcB${n}_${i}`).disabled = n === 2 && c.u1 === null && u === null;
+        document.getElementById(`rcF${n}_${i}`).textContent = rcTxtSuma(rcMov(i, 'c' + n));
         if (inp !== document.activeElement) inp.value = rcFmt(u);
         document.getElementById(`rcD${n}_${i}`).outerHTML = rcTd(d, `rcD${n}_${i}`);
       });
@@ -28007,11 +28065,64 @@ function _pachibaFormatoCOP(n) {
       rcPintarResumen();
     }
     function rcUnidades(i, n, inp) {
-      const u = rcNum(inp.value);
+      const { u, f } = rcSuma(inp.value);
       const previo = rcMov(i, 'c' + n);
-      if (Number.isNaN(u) || u < 0) { alert('Escribe solo la cantidad de unidades, por ejemplo 24.'); inp.value = rcFmt(previo ? previo.u : null); return; }
-      if (u !== (previo ? previo.u : null)) rcMover({ [`${i}_c${n}`]: { u } });
+      if (Number.isNaN(u) || u < 0) { alert('Escribe las unidades, por ejemplo 24, o una suma como 4x100+35.'); inp.value = rcFmt(previo ? previo.u : null); return; }
+      if (f || u !== (previo ? previo.u : null)) rcMover({ [`${i}_c${n}`]: f ? { u, f } : { u } });
       inp.value = rcFmt(u);
+      rcActualizarFila(i); rcPintarResumen();
+    }
+    // ---------- Sumar cajas y unidades ----------
+    function rcAbrirSuma(i, n) {
+      const it = RC.items[i], m = rcMov(i, 'c' + n);
+      const f = m && m.u !== null ? (m.f || { l: [], s: m.u }) : { l: [], s: 0 };
+      let d = document.getElementById('rcDlg');
+      if (!d) { d = document.createElement('dialog'); d.id = 'rcDlg'; d.className = 'rc-dlg'; document.body.appendChild(d); }
+      d.innerHTML = `<form onsubmit="event.preventDefault();rcGuardarSuma(${i},${n})"><div class="rc-dlg-t">Reconteo ${n}: ${rcEsc(it.r)}</div><div class="vz-mini">${rcEsc(it.n)}</div>
+        <div class="rc-linea rc-linea-t"><span>Cajas</span><span></span><span>Unidades c/u</span><span>Lugar (opcional)</span></div>
+        <div id="rcLineas">${(f.l.length ? f.l : [['', '', '']]).map(rcHtmlLinea).join('')}</div>
+        <button type="button" class="vz-link" onclick="rcOtraLinea()"><i class="fa-solid fa-plus"></i> Agregar otra línea</button>
+        <label class="vz-lab" for="rcSueltas">Unidades sueltas</label><input id="rcSueltas" class="vz-in" type="text" inputmode="decimal" autocomplete="off" value="${f.s ? rcFmt(f.s) : ''}" oninput="rcVerTotal()">
+        <p class="rc-res">Total: <b id="rcTotalDlg"></b></p>
+        <button type="submit" class="vz-btn-main">Guardar reconteo ${n}</button><button type="button" class="vz-btn-ghost" onclick="document.getElementById('rcDlg').close()">Cancelar</button></form>`;
+      d.showModal();
+      d.querySelector('.rc-l-c').focus();
+      rcVerTotal();
+    }
+    function rcHtmlLinea([c, u, donde]) {
+      const num = (k, v, t) => `<input class="vz-in ${k}" type="text" inputmode="decimal" autocomplete="off" aria-label="${t}" value="${v === '' ? '' : rcFmt(v)}" oninput="rcVerTotal()">`;
+      return `<div class="rc-linea">${num('rc-l-c', c, 'Cajas')}<span>×</span>${num('rc-l-u', u, 'Unidades en cada caja')}<input class="vz-in rc-l-d" aria-label="Lugar" maxlength="40" placeholder="Cajón, estante…" value="${rcEsc(donde)}"></div>`;
+    }
+    function rcOtraLinea() {
+      const l = document.getElementById('rcLineas');
+      l.insertAdjacentHTML('beforeend', rcHtmlLinea(['', '', '']));
+      l.lastElementChild.querySelector('.rc-l-c').focus();
+    }
+    // null = todo vacío; error = una línea a medias o un texto que no es número
+    function rcLeerSuma() {
+      const f = { l: [], s: 0 };
+      let algo = false, error = false;
+      document.querySelectorAll('#rcLineas .rc-linea').forEach(el => {
+        const c = rcNum(el.querySelector('.rc-l-c').value), u = rcNum(el.querySelector('.rc-l-u').value);
+        if (c === null && u === null) return;
+        algo = true;
+        if (c === null || u === null || !(c >= 0) || !(u >= 0)) { error = true; return; }
+        f.l.push([c, u, el.querySelector('.rc-l-d').value.trim()]);
+      });
+      const s = rcNum(document.getElementById('rcSueltas').value);
+      if (s !== null) { algo = true; if (s >= 0) f.s = s; else error = true; }
+      return { f: algo ? f : null, error };
+    }
+    function rcVerTotal() {
+      const { f, error } = rcLeerSuma();
+      document.getElementById('rcTotalDlg').textContent = error ? 'falta completar una línea' : f ? rcFmt(rcTotal(f)) + ' unidades' : '0 unidades';
+    }
+    function rcGuardarSuma(i, n) {
+      const { f, error } = rcLeerSuma();
+      if (error) { alert('Completa las cajas y las unidades de cada línea, solo con números.'); return; }
+      if (!f) { alert('Anota al menos una cantidad. Si no hay unidades, escribe 0 en sueltas.'); return; }
+      rcMover({ [`${i}_c${n}`]: f.l.length ? { u: rcTotal(f), f } : { u: f.s } });
+      document.getElementById('rcDlg').close();
       rcActualizarFila(i); rcPintarResumen();
     }
     function rcTecla(ev, i, n) {
@@ -28037,7 +28148,8 @@ function _pachibaFormatoCOP(n) {
       const b = document.getElementById('rcBtnEntregar');
       if (!b) return;
       b.disabled = !RC.sel.size;
-      b.textContent = RC.sel.size ? `Entregar ${rcFmt(RC.sel.size)} seleccionado(s)` : 'Selecciona productos en la lista';
+      if (RC.sel.size) document.getElementById('rcEntrega').open = true;
+      b.textContent = RC.sel.size ? `Entregar ${rcFmt(RC.sel.size)} seleccionado(s)` : 'Marca productos en la lista';
     }
     function rcElegirEntrega(sel) {
       if (sel.value === '__otro') {
@@ -28064,7 +28176,7 @@ function _pachibaFormatoCOP(n) {
     function rcImprimir() {
       const n = RC.ronda, quien = RC.entregarA;
       if (!quien) { alert('Elige el empleado para imprimir su hoja.'); return; }
-      const ids = RC.items.map((_, i) => i).filter(i => { const c = rcCalc(i); return (n === 1 ? c.e1 : c.e2) === quien && (n === 1 ? c.u1 : c.u2) === null; });
+      const ids = RC.items.map((_, i) => i).filter(i => { const c = rcCalc(i); return c.est !== 'acep' && (n === 1 ? c.e1 : c.e2) === quien && (n === 1 ? c.u1 : c.u2) === null; });
       if (!ids.length) { alert(`${quien} no tiene productos pendientes en el reconteo ${n}.`); return; }
       ids.sort((a, b) => RC.items[a].r.localeCompare(RC.items[b].r, 'es', { numeric: true }));
       const meta = RC.metas.find(m => m.rid === RC.rid) || {};
@@ -28083,11 +28195,11 @@ function _pachibaFormatoCOP(n) {
       const filas = RC.items.map((it, i) => {
         const c = rcCalc(i);
         return { 'Código': it.r, 'Nombre': it.n, 'Color': it.c || '', 'Talla': it.t || '', 'Categoría': it.k || '', 'Marca': it.m || '', 'Existencia': it.e, 'Conteo': it.q ?? '', 'Diferencia conteo': c.d0,
-          'Reconteo 1 entregado a': c.e1, 'Reconteo 1': c.u1 ?? '', 'Diferencia reconteo 1': c.d1 ?? '', 'Reconteo 2 entregado a': c.e2, 'Reconteo 2': c.u2 ?? '', 'Diferencia reconteo 2': c.d2 ?? '',
-          'Estado': RC_ESTADOS[c.est][0], 'Unidades finales': c.u2 ?? c.u1 ?? it.q ?? '', 'Ajuste final': c.final, 'Precio compra': it.p, 'Valor ajuste': rcRedondo(c.final * it.p) };
+          'Reconteo 1 entregado a': c.e1, 'Reconteo 1': c.u1 ?? '', 'Detalle reconteo 1': rcTxtSuma(rcMov(i, 'c1')), 'Diferencia reconteo 1': c.d1 ?? '', 'Reconteo 2 entregado a': c.e2, 'Reconteo 2': c.u2 ?? '', 'Detalle reconteo 2': rcTxtSuma(rcMov(i, 'c2')), 'Diferencia reconteo 2': c.d2 ?? '',
+          'Estado': RC_ESTADOS[c.est][0], 'Unidades finales': c.u2 ?? c.u1 ?? it.q ?? '', 'Diferencia final': c.final, 'Ajuste final': c.est === 'acep' ? 0 : c.final, 'Precio compra': it.p, 'Valor ajuste': c.est === 'acep' ? 0 : rcRedondo(c.final * it.p) };
       });
       const wb = XLSX.utils.book_new();
-      const con = filas.filter((_, i) => rcCalc(i).est !== 'ok');
+      const con = filas.filter((_, i) => { const c = rcCalc(i); return c.final !== 0 && c.est !== 'acep'; });
       if (con.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(con), 'Con diferencia');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), 'Todos');
       const meta = RC.metas.find(m => m.rid === RC.rid) || {};
@@ -29408,7 +29520,7 @@ function _pachibaFormatoCOP(n) {
       const llave = 'dhogar_recarga_' + v;
       try { if (sessionStorage.getItem(llave)) return; } catch (e) {}
       const el = document.activeElement;
-      const escribiendo = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+      const escribiendo = (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) || document.querySelector('dialog[open]');
       if (!escribiendo) {
         try { sessionStorage.setItem(llave, '1'); } catch (e) {}
         setTimeout(() => location.reload(), 1500);
