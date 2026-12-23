@@ -4052,7 +4052,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v115';
+      mainPayload._appVersion = 'v116';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -4281,11 +4281,11 @@
       async leerActual(rid, id) {
         const d = await getDoc(doc(db, "eclioperativo_unified", `reconteo_${rid}_x${id}`));
         if (!d.exists()) throw new Error('no se encontraron las existencias actualizadas');
-        return d.data().json;
+        return d.data();
       },
-      async guardarActual(rid, act, json) {
+      async guardarActual(rid, act, json, jq) {
         await asegurarAuthNube();
-        await setDoc(doc(db, "eclioperativo_unified", `reconteo_${rid}_x${act.id}`), { _tipo: "reconteo_base", rid, json });
+        await setDoc(doc(db, "eclioperativo_unified", `reconteo_${rid}_x${act.id}`), { _tipo: "reconteo_base", rid, json, jq });
         await setDoc(doc(db, "eclioperativo_unified", "reconteo_" + rid), { act }, { merge: true });
       },
       // La ficha va de última: el inventario solo aparece cuando el archivo ya subió completo
@@ -24292,7 +24292,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v115';
+    const DHOGAR_VERSION = 'v116';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -27636,7 +27636,7 @@ function _pachibaFormatoCOP(n) {
     // Nube (colección eclioperativo_unified, sin tocar main_state):
     //   reconteo_<rid>          { _tipo:'reconteo', rid, nombre, ... }           datos del inventario cargado
     //   reconteo_<rid>_b<N>     { _tipo:'reconteo_base', json }                  archivo original en trozos; no se modifica
-    //   reconteo_<rid>_x<id>    { _tipo:'reconteo_base', json }                  existencias de hoy (v111), por posición; la ficha dice cuál vale en 'act'
+    //   reconteo_<rid>_x<id>    { _tipo:'reconteo_base', json, jq }              existencias (json) y conteos (jq, v116) de hoy, por posición; la ficha dice cuál vale en 'act'
     //   reconteo_<rid>_m<N>     { _tipo:'reconteo_mov', rid, v:{ clave: json } } entregas y reconteos, 500 productos por documento
     // Clave de un movimiento: <posición>_a1|_a2 (a quién se entregó), <posición>_c1|_c2 (unidades recontadas) y
     // <posición>_ok (decisión: ok = aceptar sin ajustar, aj = hay que ajustar; f = unidades finales cuando se decidió). Cada una
@@ -27685,45 +27685,48 @@ function _pachibaFormatoCOP(n) {
 
     // ---------- Cálculo ----------
     function rcMov(i, k) { return RC.mov[i + '_' + k] || null; }
-    // it.e = existencia al cargar; it.h = existencia de hoy en el programa administrativo (si ya se actualizó).
+    // it.e / it.q = existencia y conteo al cargar; it.h / it.qh = los de hoy en el programa administrativo (si ya se actualizó).
+    // En el programa se corrige el CONTEO antes de guardar el inventario: un recontado queda listo cuando allá dice lo recontado.
     // Cada reconteo se compara con la existencia que había cuando se anotó (c.e), así una venta posterior no crea diferencias falsas.
-    function rcCalc(i, hoy = RC.items[i].h) {
+    function rcCalc(i, hoy = RC.items[i].h, conteoHoy = RC.items[i].qh) {
       const it = RC.items[i];
       const a1 = rcMov(i, 'a1'), a2 = rcMov(i, 'a2'), c1 = rcMov(i, 'c1'), c2 = rcMov(i, 'c2');
       const u1 = c1 && c1.u !== null ? c1.u : null, u2 = c2 && c2.u !== null ? c2.u : null;
       const b1 = u1 !== null ? c1.e ?? it.e : it.e, b2 = u2 !== null ? c2.e ?? it.e : it.e;
-      const d0 = rcRedondo((it.q ?? 0) - it.e);
+      const prog = conteoHoy ?? it.q ?? 0, exis = hoy ?? it.e;
+      const d0 = rcRedondo((it.q ?? 0) - it.e), dHoy = rcRedondo(prog - exis);
       const d1 = u1 === null ? null : rcRedondo(u1 - b1), d2 = u2 === null ? null : rcRedondo(u2 - b2);
       let est;
       if (u2 !== null) est = d2 === 0 ? 'c2' : 'fin';
       else if (u1 !== null) est = d1 === 0 ? 'c1' : 'p2';
-      else est = d0 === 0 ? 'ok' : 'p1';
-      const final = d2 ?? d1 ?? d0, unid = u2 ?? u1 ?? it.q ?? 0, base = u2 !== null ? b2 : u1 !== null ? b1 : it.e;
+      else est = dHoy === 0 ? 'ok' : 'p1';
+      const recontado = u1 !== null || u2 !== null;
+      const final = d2 ?? d1 ?? dHoy, unid = u2 ?? u1 ?? prog, base = u2 !== null ? b2 : u1 !== null ? b1 : exis;
       // La decisión vale mientras no cambien las unidades contadas (las de v110 guardaban la diferencia, no las unidades)
       const ok = rcMov(i, 'ok');
       if (ok && final !== 0 && (ok.f ?? rcRedondo(it.e + (ok.d ?? 0))) === unid) { if (ok.ok) est = 'acep'; else if (ok.aj) est = 'ajus'; }
-      const hayHoy = hoy !== undefined && hoy !== null;
-      if (final !== 0 && hayHoy && hoy === unid) est = 'aj';
-      const cambio = final !== 0 && hayHoy && hoy !== base && est !== 'aj' && est !== 'acep';
-      return { it, e1: (a1 && a1.n) || '', e2: (a2 && a2.n) || '', u1, u2, d0, d1, d2, est, final, unid, base, hoy: hayHoy ? hoy : null, cambio, ok };
+      if (recontado && est !== 'acep' && (prog === unid || (final !== 0 && exis === unid))) est = 'aj';
+      const corregir = recontado && est !== 'aj' && est !== 'acep';
+      const cambio = corregir && exis !== base;
+      return { it, e1: (a1 && a1.n) || '', e2: (a2 && a2.n) || '', u1, u2, d0, dHoy, d1, d2, est, final, unid, base, prog, exis, corregir, cambio, ok };
     }
     const RC_ESTADOS = {
       ok: ['Cuadra', 'ok'], p1: ['Falta reconteo 1', 'amber'], p2: ['Reconteo 1 con diferencia', 'rose'],
       c1: ['Cuadró en reconteo 1', 'ok'], c2: ['Cuadró en reconteo 2', 'ok'], fin: ['Reconteo 2 con diferencia', 'rose'], acep: ['OK, sin ajustar', 'ok'],
-      ajus: ['Marcado para ajustar', 'rose'], aj: ['Ya ajustado en el programa', 'ok']
+      ajus: ['Marcado para ajustar', 'rose'], aj: ['Listo en el programa', 'ok']
     };
     // principal = botón; los demás van en la lista "Más filtros"
     const RC_FILTROS = [
       ['dif', 'Con diferencia', c => c.final !== 0 && c.est !== 'acep' && c.est !== 'aj', true],
       ['hechos', 'Recontados en reconteo 1', c => c.u1 !== null, true],
       ['hechos3', 'Recontados en reconteo 2', c => c.u2 !== null, true],
-      ['rec', 'Recontados por ajustar', c => (c.u1 !== null || c.u2 !== null) && c.final !== 0 && c.est !== 'acep' && c.est !== 'aj', true],
+      ['rec', 'Recontados por ajustar', c => c.corregir, true],
       ['todas', 'Todos', () => true, true],
       ['sa', 'Sin entregar', c => c.est === 'p1' && !c.e1],
       ['p1', 'Falta reconteo 1', c => c.est === 'p1'],
       ['cuadro', 'Cuadraron al recontar', c => c.est === 'c1' || c.est === 'c2'],
       ['ajus', 'Marcados para ajustar', c => c.est === 'ajus'],
-      ['aj', 'Ya ajustados', c => c.est === 'aj'],
+      ['aj', 'Listos en el programa', c => c.est === 'aj'],
       ['cambio', 'Cambiaron, revisar', c => c.cambio],
       ['acep', 'OK, sin ajustar', c => c.est === 'acep'],
       ['nc', 'No contados', c => !!c.it.nc]
@@ -27794,7 +27797,7 @@ function _pachibaFormatoCOP(n) {
         const items = JSON.parse(json);
         if (!Array.isArray(items) || items.length !== meta.total) throw new Error('el inventario llegó incompleto');
         await rcConTiempo(primerMov);
-        if (meta.act) rcPonerActual(items, JSON.parse(await rcConTiempo(window.__reconteoNube.leerActual(rid, meta.act.id))));
+        if (meta.act) rcPonerActual(items, await rcConTiempo(window.__reconteoNube.leerActual(rid, meta.act.id)));
         if (RC.rid !== rid) return;
         RC.items = items; RC.actId = meta.act ? meta.act.id : '';
       } catch (e) {
@@ -27803,9 +27806,11 @@ function _pachibaFormatoCOP(n) {
       }
       rcRender();
     }
-    function rcPonerActual(items, lista) {
-      if (!Array.isArray(lista) || lista.length !== items.length) throw new Error('las existencias actualizadas llegaron incompletas');
-      items.forEach((it, i) => { it.h = lista[i]; });
+    function rcPonerActual(items, { json, jq }) {
+      const e = JSON.parse(json), q = jq ? JSON.parse(jq) : null;
+      if (!Array.isArray(e) || e.length !== items.length || (q && q.length !== items.length)) throw new Error('las existencias actualizadas llegaron incompletas');
+      // Hasta la v115 no se guardaba el conteo de hoy, y null era "no vino en el archivo": ahora vale 0
+      items.forEach((it, i) => { it.h = q ? e[i] : e[i] ?? 0; it.qh = q ? q[i] : e[i] === null ? 0 : null; });
     }
     // Otra persona actualizó las existencias de este inventario: se traen sin cerrar lo que se esté digitando
     async function rcRevisarActual() {
@@ -27813,9 +27818,9 @@ function _pachibaFormatoCOP(n) {
       if (!meta || !meta.act || !items || RC.actId === meta.act.id) return;
       const id = meta.act.id;
       try {
-        const lista = JSON.parse(await rcConTiempo(window.__reconteoNube.leerActual(meta.rid, id)));
+        const actual = await rcConTiempo(window.__reconteoNube.leerActual(meta.rid, id));
         if (RC.items !== items) return;
-        rcPonerActual(items, lista); RC.actId = id;
+        rcPonerActual(items, actual); RC.actId = id;
         rcActualizarVisibles();
       } catch (e) { console.warn('[v111] existencias actualizadas', e); setTimeout(rcRevisarActual, 15000); }
     }
@@ -27948,14 +27953,18 @@ function _pachibaFormatoCOP(n) {
     function rcCruzar(nuevos) {
       const llave = it => [it.r, it.c, it.t].map(rcNormTxt).join('|'), porLlave = {};
       nuevos.forEach(it => { (porLlave[llave(it)] = porLlave[llave(it)] || []).push(it); });
-      const r = { lista: [], cruzan: 0, faltan: [], ajustados: 0, cambiaron: 0, pendientes: 0, otroConteo: 0 };
+      const vienen = RC.items.map(it => (porLlave[llave(it)] || []).shift() || null), hayConteo = RC.carga.cols.q >= 0;
+      const r = { e: [], q: [], cruzan: vienen.filter(Boolean).length, faltan: [], listos: 0, corregir: 0, cambiaron: 0, sinRecontar: 0 };
+      // Al que no viene se le pone 0, salvo que casi nada coincida: ahí lo más probable es que sea otro archivo
+      r.ponerCero = r.cruzan >= RC.items.length / 2;
       RC.items.forEach((it, i) => {
-        const n = (porLlave[llave(it)] || []).shift();
-        if (!n) { r.lista.push(null); r.faltan.push(it.r); return; }
-        r.lista.push(n.e); r.cruzan++;
-        if (RC.carga.cols.q >= 0 && (n.q ?? 0) !== (it.q ?? 0)) r.otroConteo++;
-        const c = rcCalc(i, n.e);
-        if (c.est === 'aj') r.ajustados++; else if (c.cambio) r.cambiaron++; else if (c.final !== 0 && c.est !== 'acep') r.pendientes++;
+        const n = vienen[i], cero = r.ponerCero ? 0 : null;
+        if (!n) r.faltan.push(it.r);
+        const e = n ? n.e : cero, q = n ? (hayConteo ? n.q ?? 0 : null) : cero;
+        r.e.push(e); r.q.push(q);
+        const c = rcCalc(i, e, q);
+        if (c.est === 'aj') r.listos++; else if (c.corregir) r.corregir++; else if (c.final !== 0 && c.est !== 'acep') r.sinRecontar++;
+        if (c.cambio) r.cambiaron++;
       });
       r.nuevos = Object.values(porLlave).flat().map(it => it.r);
       return r;
@@ -27967,27 +27976,29 @@ function _pachibaFormatoCOP(n) {
       if (r.falta.length) avisos.push('Elige la columna de: ' + r.falta.join(', ') + '.');
       else if (x.cruzan < n / 2) avisos.push(`Solo ${x.cruzan} de ${n} productos coinciden con este inventario. Revisa que sea el archivo correcto.`);
       if (r.malas.length) avisos.push(`${r.malas.length} fila(s) no se leen porque la existencia no es un número: ${lista(r.malas)}`);
-      if (!r.falta.length && x.faltan.length) avisos.push(`${x.faltan.length} producto(s) no vienen en este archivo y quedan sin existencia de hoy: ${lista(x.faltan)}`);
+      if (!r.falta.length && x.faltan.length) avisos.push(x.ponerCero ? `${x.faltan.length} producto(s) no vienen en este archivo: su conteo y su existencia de hoy quedan en 0. ${lista(x.faltan)}` : `${x.faltan.length} producto(s) no vienen en este archivo y quedan como estaban: ${lista(x.faltan)}`);
       if (x.nuevos.length) avisos.push(`${x.nuevos.length} producto(s) del archivo no están en este inventario y no se agregan: ${lista(x.nuevos)}`);
-      if (x.otroConteo) avisos.push(`${x.otroConteo} producto(s) traen otro conteo en el archivo; se conserva el conteo de la primera carga.`);
+      if (!(c.cols.q >= 0)) avisos.push('Sin la columna de conteo no puedo saber cuáles ya corregiste en el programa. Elígela arriba si viene en el archivo.');
+      if (x.cambiaron) avisos.push(`${x.cambiaron} producto(s) recontados cambiaron de existencia después de contarlos; revísalos.`);
       return `<div class="vz-card"><div class="vz-card-t"><i class="fa-solid fa-rotate"></i> Actualizar existencias de "${rcEsc(meta.nombre)}"</div>
         <div class="vz-mini">${rcEsc(c.archivo)}${c.detalle ? ' · ' + rcEsc(c.detalle) : ''}</div>
         <p class="rc-res">No se borra nada: las entregas, los reconteos 1 y 2 y lo que marcaste siguen igual.</p>
-        <div class="rc-cols">${RC_COLS.filter(([k]) => 'rcte'.includes(k)).map(([k, txt]) => `<label><span class="vz-lab">${txt}</span><select class="vz-in" onchange="RC.carga.cols['${k}']=Number(this.value);rcRender()"><option value="-1">(no viene)</option>${Array.from(enc, (h, j) => String(h || '').trim() ? `<option value="${j}" ${c.cols[k] === j ? 'selected' : ''}>${rcEsc(h)}</option>` : '').join('')}</select></label>`).join('')}</div>
+        <div class="rc-cols">${RC_COLS.filter(([k]) => 'rcteq'.includes(k)).map(([k, txt]) => `<label><span class="vz-lab">${txt}</span><select class="vz-in" onchange="RC.carga.cols['${k}']=Number(this.value);rcRender()"><option value="-1">(no viene)</option>${Array.from(enc, (h, j) => String(h || '').trim() ? `<option value="${j}" ${c.cols[k] === j ? 'selected' : ''}>${rcEsc(h)}</option>` : '').join('')}</select></label>`).join('')}</div>
         ${avisos.map(a => `<div class="vz-aviso">${rcEsc(a)}</div>`).join('')}
-        <p class="rc-res"><b>${rcFmt(x.ajustados)}</b> ya quedaron ajustados · <b>${rcFmt(x.pendientes)}</b> siguen igual, con diferencia · <b>${rcFmt(x.cambiaron)}</b> cambiaron pero no quedaron en lo contado</p>
+        <p class="rc-res"><b>${rcFmt(x.listos)}</b> recontados ya quedaron listos en el programa · <b>${rcFmt(x.corregir)}</b> recontados por corregir · <b>${rcFmt(x.sinRecontar)}</b> con diferencia sin recontar</p>
         <button type="button" id="rcBtnActualizar" class="vz-btn-main" onclick="rcActualizarExist()" ${x.cruzan ? '' : 'disabled'}>Actualizar existencias</button>
         <button type="button" class="vz-btn-ghost" onclick="RC.carga=null;rcRender()">Cancelar</button></div>`;
     }
     async function rcActualizarExist() {
       if (!puedeUsarReconteo() || !RC.carga || !RC.items) return;
-      const { lista, cruzan } = rcCruzar(rcFilasCarga().items), rid = RC.rid, items = RC.items;
+      const { e, q, cruzan } = rcCruzar(rcFilasCarga().items), rid = RC.rid, items = RC.items;
       if (!cruzan) return;
       const btn = document.getElementById('rcBtnActualizar');
       btn.disabled = true; btn.textContent = 'Guardando en la nube…';
+      const actual = { json: JSON.stringify(e), jq: JSON.stringify(q) };
       const act = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), fecha: new Date().toISOString(), archivo: RC.carga.archivo, por: currentUser.name || currentUser.username || '' };
       try {
-        await rcConTiempo(window.__reconteoNube.guardarActual(rid, act, JSON.stringify(lista)), 60000);
+        await rcConTiempo(window.__reconteoNube.guardarActual(rid, act, actual.json, actual.jq), 60000);
       } catch (e) {
         alert('No se pudo guardar en la nube (' + rcTxtError(e) + '). El archivo sigue aquí: intenta de nuevo.');
         rcRender();
@@ -27995,7 +28006,7 @@ function _pachibaFormatoCOP(n) {
       }
       RC.carga = null;
       if (RC.items === items) {
-        rcPonerActual(items, lista); RC.actId = act.id;
+        rcPonerActual(items, actual); RC.actId = act.id;
         const meta = RC.metas.find(m => m.rid === rid);
         if (meta) meta.act = act;
       }
@@ -28092,7 +28103,7 @@ function _pachibaFormatoCOP(n) {
       RC.items.forEach((it, i) => {
         const c = rcCalc(i);
         const sumar = (o, d) => { if (d) { o.refs++; if (d < 0) o.falta -= d; else o.sobra += d; o.valor += d * it.p; } };
-        [c.d0, c.d1 ?? c.d0, c.final].forEach((d, k) => sumar(et[k], d));
+        [c.d0, c.d1 ?? c.dHoy, c.final].forEach((d, k) => sumar(et[k], d));
         if (dec[c.est]) sumar(dec[c.est], c.final);
         if (c.u1 !== null) n1++;
         if (c.u2 !== null) n2++;
@@ -28102,7 +28113,7 @@ function _pachibaFormatoCOP(n) {
       const fila = (t, o) => `<tr><td>${t}</td><td><b>${rcFmt(o.refs)}</b></td><td>${rcFmt(rcRedondo(o.falta))}</td><td>${rcFmt(rcRedondo(o.sobra))}</td><td>${rcPesos(o.valor)}</td></tr>`;
       const nombres = Object.keys(emp).sort((a, b) => a.localeCompare(b, 'es'));
       el.innerHTML = `<div class="vz-card vz-scroll"><table class="vz-tabla"><thead><tr><th>Diferencias</th><th>Productos</th><th>Unidades que faltan</th><th>Unidades que sobran</th><th>Valor neto</th></tr></thead><tbody>
-        ${fila('Con el conteo', et[0])}${fila(`Después del reconteo 1 <span class="vz-mini">(${rcFmt(n1)} recontados)</span>`, et[1])}${fila(`Después del reconteo 2 <span class="vz-mini">(${rcFmt(n2)} recontados)</span>`, et[2])}${[['ajus', 'De esas, por ajustar'], ['aj', 'De esas, ya ajustadas en el programa'], ['acep', 'De esas, con OK sin ajustar']].map(([k, t]) => dec[k].refs ? fila(t, dec[k]) : '').join('')}</tbody></table>
+        ${fila('Con el conteo', et[0])}${fila(`Después del reconteo 1 <span class="vz-mini">(${rcFmt(n1)} recontados)</span>`, et[1])}${fila(`Después del reconteo 2 <span class="vz-mini">(${rcFmt(n2)} recontados)</span>`, et[2])}${[['ajus', 'De esas, por ajustar'], ['aj', 'De esas, listas en el programa'], ['acep', 'De esas, con OK sin ajustar']].map(([k, t]) => dec[k].refs ? fila(t, dec[k]) : '').join('')}</tbody></table>
         ${act ? `<div class="vz-mini">Existencias del programa actualizadas el ${rcEsc(new Date(act.fecha).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }))} por ${rcEsc(act.por)} (${rcEsc(act.archivo)}).</div>` : ''}</div>
         ${nombres.length ? `<div class="vz-kpis">${nombres.map(n => { const o = emp[n]; return `<div class="vz-kpi"><div class="vz-kpi-n">${rcEsc(n)}</div>${[[1, o[0], o[1]], [2, o[2], o[3]]].map(([k, hechos, total]) => total ? `<div class="vz-kpi-d">Reconteo ${k}: <b>${hechos}</b> de ${total}${hechos < total ? ` <button type="button" class="vz-link" data-emp="${rcEsc(n)}" onclick="rcImprimir(${k},this.dataset.emp)"><i class="fa-solid fa-print"></i> Imprimir hoja</button>` : ''}</div>` : '').join('')}</div>`; }).join('')}</div>` : ''}`;
       document.getElementById('rcChips').innerHTML = RC_FILTROS.filter(f => f[3]).map(([k, t]) => `<button type="button" class="vz-tab ${RC.filtro === k ? 'vz-tab-on' : ''}" onclick="rcFiltrar('${k}')">${t} (${rcFmt(cont[k] || 0)})</button>`).join('') +
@@ -28151,7 +28162,7 @@ function _pachibaFormatoCOP(n) {
           const c = rcCalc(i), it = c.it;
           return `<tr><td class="rc-chk"><input type="checkbox" id="rcS_${i}" aria-label="Seleccionar ${rcEsc(it.r)}" ${RC.sel.has(i) ? 'checked' : ''} onchange="rcSel(${i},this.checked)"></td>
           <td class="rc-prod"><b>${rcEsc(it.r)}</b> ${it.nc ? '<span class="vz-tag vz-tag-amber">No contado</span>' : ''}<div>${rcEsc(it.n)}</div>${it.c || it.t ? `<div class="vz-mini">${rcEsc([it.c, it.t].filter(Boolean).join(' · '))}</div>` : ''}<span id="rcEst_${i}">${rcHtmlEstado(c, i)}</span></td>
-          <td class="rc-n" data-l="Existencia">${rcFmt(it.e)}<div id="rcH_${i}" class="rc-hoy">${rcTxtHoy(c)}</div></td><td class="rc-n" data-l="Conteo">${it.q === null ? '—' : rcFmt(it.q)}</td><td class="rc-n" data-l="Diferencia">${rcTd(c.d0, 'rcD0_' + i)}</td>
+          <td class="rc-n" data-l="Existencia">${rcFmt(it.e)}<div id="rcH_${i}" class="rc-hoy">${rcTxtHoy(c.exis, it.e)}</div></td><td class="rc-n" data-l="Conteo">${rcFmt(it.q ?? 0)}<div id="rcQ_${i}" class="rc-hoy">${rcTxtHoy(c.prog, it.q)}</div></td><td class="rc-n" data-l="Diferencia">${rcTd(c.dHoy, 'rcD0_' + i)}</td>
           ${ronda(i, c, 1)}${ronda(i, c, 2)}</tr>`;
         }).join('') + `</tbody></table></div>
         <div class="vz-mini">Se muestran ${rcFmt(ver.length)} de ${rcFmt(ids.length)}. ${ids.length > ver.length ? `<button type="button" class="vz-link" onclick="RC.limite+=RC_PAGINA;rcPintarLista()">Ver más</button>` : ''}</div>`;
@@ -28159,13 +28170,13 @@ function _pachibaFormatoCOP(n) {
     function rcHtmlEstado(c, i) {
       const [t, k] = RC_ESTADOS[c.est];
       const tag = `<span class="vz-tag vz-tag-${k}">${t}</span>`;
-      const poner = (c.u1 !== null || c.u2 !== null || c.est === 'ajus') && c.final !== 0 && c.est !== 'aj' && c.est !== 'acep' && !c.cambio ? `<div class="rc-pon">En el programa: de ${rcFmt(c.base)} a <b>${rcFmt(c.unid)}</b> (${rcDif(c.final)})</div>` : '';
-      const cambio = c.cambio ? `<span class="vz-tag vz-tag-amber">En el programa pasó de ${rcFmt(c.base)} a ${rcFmt(c.hoy)}, revisar</span>` : '';
+      const poner = c.corregir ? `<div class="rc-pon">En el programa: cambia el conteo de ${rcFmt(c.prog)} a <b>${rcFmt(c.unid)}</b></div>` : '';
+      const cambio = c.cambio ? `<span class="vz-tag vz-tag-amber">La existencia pasó de ${rcFmt(c.base)} a ${rcFmt(c.exis)}, revisar</span>` : '';
       if (c.est === 'acep' || c.est === 'ajus') return `${tag}${cambio}${poner}<span class="vz-mini"> ${rcEsc(c.ok.por)}, ${rcEsc(new Date(c.ok.ts).toLocaleDateString('es-CO'))}</span> <button type="button" class="vz-link" onclick="rcDecidir(${i},'')">Deshacer</button>`;
-      if (c.final === 0 || c.est === 'aj') return tag;
+      if (c.final === 0 || c.est === 'aj') return tag + cambio + poner;
       return `${tag}${cambio}${poner}<div class="rc-dec"><button type="button" class="rc-ok" title="Aceptar la diferencia de ${rcDif(c.final)} sin ajustar el inventario" onclick="rcDecidir(${i},'ok')"><i class="fa-solid fa-check"></i> OK, sin ajustar</button><button type="button" class="rc-ok rc-aj" title="No se encontró: hay que ajustar ${rcDif(c.final)} en el programa administrativo" onclick="rcDecidir(${i},'aj')"><i class="fa-solid fa-pen"></i> Ajustar</button></div>`;
     }
-    function rcTxtHoy(c) { return c.hoy !== null && c.hoy !== c.it.e ? 'hoy ' + rcFmt(c.hoy) : ''; }
+    function rcTxtHoy(hoy, antes) { return hoy !== (antes ?? 0) ? 'hoy ' + rcFmt(hoy) : ''; }
     function rcDecidir(i, que) {
       const c = rcCalc(i);
       rcMover({ [`${i}_ok`]: { ok: que === 'ok', aj: que === 'aj', d: c.final, f: c.unid } });
@@ -28183,7 +28194,9 @@ function _pachibaFormatoCOP(n) {
       if (!est) return;
       const c = rcCalc(i);
       est.innerHTML = rcHtmlEstado(c, i);
-      document.getElementById('rcH_' + i).textContent = rcTxtHoy(c);
+      document.getElementById('rcH_' + i).textContent = rcTxtHoy(c.exis, c.it.e);
+      document.getElementById('rcQ_' + i).textContent = rcTxtHoy(c.prog, c.it.q);
+      document.getElementById('rcD0_' + i).outerHTML = rcTd(c.dHoy, 'rcD0_' + i);
       [[1, c.e1, c.u1, c.d1], [2, c.e2, c.u2, c.d2]].forEach(([n, e, u, d]) => {
         const s = document.getElementById(`rcE${n}_${i}`), inp = document.getElementById(`rcU${n}_${i}`);
         if (s !== document.activeElement && s.value !== e) s.innerHTML = rcOpcEmp(e, 'Sin entregar');
@@ -28330,9 +28343,9 @@ function _pachibaFormatoCOP(n) {
     function rcExcel() {
       const filas = RC.items.map((it, i) => {
         const c = rcCalc(i), sinAjuste = c.est === 'acep' || c.est === 'aj';
-        return { 'Código': it.r, 'Nombre': it.n, 'Color': it.c || '', 'Talla': it.t || '', 'Categoría': it.k || '', 'Marca': it.m || '', 'Existencia': it.e, 'Existencia hoy': c.hoy ?? '', 'Conteo': it.q ?? '', 'Diferencia conteo': c.d0,
+        return { 'Código': it.r, 'Nombre': it.n, 'Color': it.c || '', 'Talla': it.t || '', 'Categoría': it.k || '', 'Marca': it.m || '', 'Existencia': it.e, 'Existencia hoy': c.exis, 'Conteo': it.q ?? 0, 'Conteo hoy en el programa': c.prog, 'Conteo que debe quedar': c.corregir ? c.unid : '', 'Diferencia conteo': c.d0,
           'Reconteo 1 entregado a': c.e1, 'Reconteo 1': c.u1 ?? '', 'Detalle reconteo 1': rcTxtSuma(rcMov(i, 'c1')), 'Diferencia reconteo 1': c.d1 ?? '', 'Reconteo 2 entregado a': c.e2, 'Reconteo 2': c.u2 ?? '', 'Detalle reconteo 2': rcTxtSuma(rcMov(i, 'c2')), 'Diferencia reconteo 2': c.d2 ?? '',
-          'Estado': RC_ESTADOS[c.est][0], 'Nota': c.cambio ? `En el programa pasó de ${c.base} a ${c.hoy}, revisar` : '', 'Unidades finales': c.u2 ?? c.u1 ?? it.q ?? '', 'Diferencia final': c.final, 'Ajuste final': sinAjuste ? 0 : c.final, 'Precio compra': it.p, 'Valor ajuste': sinAjuste ? 0 : rcRedondo(c.final * it.p) };
+          'Estado': RC_ESTADOS[c.est][0], 'Nota': c.cambio ? `La existencia pasó de ${c.base} a ${c.exis}, revisar` : '', 'Unidades finales': c.unid, 'Diferencia final': c.final, 'Ajuste final': sinAjuste ? 0 : c.final, 'Precio compra': it.p, 'Valor ajuste': sinAjuste ? 0 : rcRedondo(c.final * it.p) };
       });
       const wb = XLSX.utils.book_new();
       const con = filas.filter((_, i) => RC_FILTROS[0][2](rcCalc(i)));
