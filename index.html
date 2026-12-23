@@ -4065,7 +4065,7 @@
       mainPayload._invoiceChunkCount = protegerFacturas ? meta.invoiceCount : invoiceChunks.length;
       mainPayload._analyticsFullChunks = protegerAnalytics ? meta.analyticsChunks : fullParts.length;
       mainPayload._analyticsFullStamp = protegerAnalytics ? meta.analyticsStamp : fullStamp;
-      mainPayload._appVersion = 'v122';
+      mainPayload._appVersion = 'v123';
       // v102: sellos de facturas y comisiones (los de productos/clientes ya existían)
       const invStampV102 = protegerFacturas ? meta.invoicesStampV102 : hashTexto(JSON.stringify(invoiceChunks));
       const pachStampV102 = pachibaPayload ? hashTexto(JSON.stringify(pachibaPayload)) : meta.pachibaStampV102;
@@ -24305,7 +24305,7 @@ function _pachibaFormatoCOP(n) {
     // v74: DETALLE DEL 1B FACTURA POR FACTURA (para verificar a mano cada mes)
     // Se guarda en este navegador (localStorage dhogar_detalle1b_v74) cada vez que se carga la carpeta.
     // =========================================================================
-    const DHOGAR_VERSION = 'v122';
+    const DHOGAR_VERSION = 'v123';
     function det1bCargar() {
       if (window.__DHOGAR_DET1B) return window.__DHOGAR_DET1B;
       try { window.__DHOGAR_DET1B = JSON.parse(localStorage.getItem('dhogar_detalle1b_v74') || '{}') || {}; } catch (e) { window.__DHOGAR_DET1B = {}; }
@@ -27653,7 +27653,8 @@ function _pachibaFormatoCOP(n) {
     //   reconteo_<rid>_m<N>     { _tipo:'reconteo_mov', rid, v:{ clave: json } } entregas y reconteos, 500 productos por documento
     // Clave de un movimiento: <posición>_a1|_a2 (a quién se entregó), <posición>_c1|_c2 (unidades recontadas) y
     // <posición>_ok (decisión: ok = aceptar sin ajustar, aj = hay que ajustar; f = unidades finales cuando se decidió) y
-    // <posición>_mt (v117, ya se montó en el programa: on, u = unidades montadas, a = actualización vigente al marcarlo). Cada una
+    // <posición>_mt (v117, ya se montó en el programa: on, u = unidades montadas, a = actualización vigente al marcarlo;
+    // v123: sr = se marcó sin reconteo y u es el conteo que tenía el programa). Cada una
     // se escribe sola (merge): dos personas trabajando a la vez no se pisan. Nunca se borran, se guardan en null.
     const RC_LS_PEND = 'dhogar_reconteo_pend_v108';
     const RC_LS_RID = 'dhogar_reconteo_rid_v108';
@@ -27728,15 +27729,22 @@ function _pachibaFormatoCOP(n) {
       // La marca "ya lo monté" deja de valer si cambia el reconteo o si un Excel subido después trae otro conteo
       const mt = rcMov(i, 'mt');
       let aviso = '';
-      if (mt && mt.on && recontado && est !== 'aj' && est !== 'acep') {
-        if (mt.u !== unid) aviso = `Lo montaste con ${rcFmt(mt.u)} y el reconteo ahora es ${rcFmt(unid)}`;
-        else if (mt.a !== RC.actId && typeof conteoHoy === 'number') aviso = `Lo marcaste montado, pero el último Excel dice ${rcFmt(prog)}`;
+      if (mt && mt.on && !['aj', 'acep'].includes(est)) {
+        const despues = mt.a !== RC.actId && typeof conteoHoy === 'number';
+        if (!recontado) {
+          // Sin reconteo no se sabe cuánto se montó: se le cree a la marca salvo que un Excel posterior traiga el mismo conteo de antes
+          if (est === 'ok') est = 'aj';
+          else if (despues && mt.sr && mt.u === prog) aviso = `Lo marcaste montado, pero el último Excel sigue diciendo ${rcFmt(prog)}`;
+          else est = 'mont';
+        } else if (mt.sr) aviso = 'Lo marcaste montado antes de recontarlo';
+        else if (mt.u !== unid) aviso = `Lo montaste con ${rcFmt(mt.u)} y el reconteo ahora es ${rcFmt(unid)}`;
+        else if (despues) aviso = `Lo marcaste montado, pero el último Excel dice ${rcFmt(prog)}`;
         else est = 'mont';
       }
       const corregir = recontado && !['aj', 'acep', 'mont'].includes(est);
       const cambio = corregir && exis !== base;
       const nc = !!it.nc && !(conteoHoy > 0);
-      return { it, nc, e1: (a1 && a1.n) || '', e2: (a2 && a2.n) || '', u1, u2, d0, dHoy, d1, d2, est, final, unid, base, prog, exis, corregir, cambio, ok, mt, aviso };
+      return { it, nc, recontado, e1: (a1 && a1.n) || '', e2: (a2 && a2.n) || '', u1, u2, d0, dHoy, d1, d2, est, final, unid, base, prog, exis, corregir, cambio, ok, mt, aviso };
     }
     const RC_ESTADOS = {
       ok: ['Cuadra', 'ok'], p1: ['Falta reconteo 1', 'amber'], p2: ['Reconteo 1 con diferencia', 'rose'],
@@ -28010,7 +28018,7 @@ function _pachibaFormatoCOP(n) {
         const e = n ? n.e : cero, q = n ? (hayConteo ? n.q ?? 0 : null) : cero;
         r.e.push(e); r.q.push(q);
         const c = rcCalc(i, e, q);
-        if (c.est === 'aj') r.listos++; else if (c.corregir || c.est === 'mont') r.corregir++; else if (c.final !== 0 && c.est !== 'acep') r.sinRecontar++;
+        if (c.est === 'aj') r.listos++; else if (c.corregir || (c.est === 'mont' && c.recontado)) r.corregir++; else if (c.final !== 0 && c.est !== 'acep') r.sinRecontar++;
         if (c.cambio) r.cambiaron++;
       });
       r.nuevos = Object.values(porLlave).flat().map(it => it.r);
@@ -28032,7 +28040,7 @@ function _pachibaFormatoCOP(n) {
         <p class="rc-res">No se borra nada: las entregas, los reconteos 1 y 2 y lo que marcaste siguen igual.</p>
         <div class="rc-cols">${RC_COLS.filter(([k]) => 'rcteq'.includes(k)).map(([k, txt]) => `<label><span class="vz-lab">${txt}</span><select class="vz-in" onchange="RC.carga.cols['${k}']=Number(this.value);rcRender()"><option value="-1">(no viene)</option>${Array.from(enc, (h, j) => String(h || '').trim() ? `<option value="${j}" ${c.cols[k] === j ? 'selected' : ''}>${rcEsc(h)}</option>` : '').join('')}</select></label>`).join('')}</div>
         ${avisos.map(a => `<div class="vz-aviso">${rcEsc(a)}</div>`).join('')}
-        <p class="rc-res"><b>${rcFmt(x.listos)}</b> recontados ya quedaron listos en el programa · <b>${rcFmt(x.corregir)}</b> recontados por corregir · <b>${rcFmt(x.sinRecontar)}</b> con diferencia sin recontar</p>
+        <p class="rc-res"><b>${rcFmt(x.listos)}</b> ya quedaron listos en el programa · <b>${rcFmt(x.corregir)}</b> recontados por corregir · <b>${rcFmt(x.sinRecontar)}</b> con diferencia sin recontar</p>
         <button type="button" id="rcBtnActualizar" class="vz-btn-main" onclick="rcActualizarExist()" ${x.cruzan ? '' : 'disabled'}>Actualizar existencias</button>
         <button type="button" class="vz-btn-ghost" onclick="RC.carga=null;rcRender()">Cancelar</button></div>`;
     }
@@ -28225,8 +28233,9 @@ function _pachibaFormatoCOP(n) {
     function rcHtmlEstado(c, i) {
       const [t, k] = RC_ESTADOS[c.est];
       const tag = `<span class="vz-tag vz-tag-${k}">${t}</span>`;
-      if (c.est === 'mont') return `<span class="rc-sello"><i class="fa-solid fa-check"></i> Ya montado: ${rcFmt(c.unid)}</span><span class="vz-mini"> ${rcEsc(c.mt.por)}, ${rcEsc(new Date(c.mt.ts).toLocaleDateString('es-CO'))}</span> <button type="button" class="vz-link" onclick="rcMontar(${i},false)">Deshacer</button>`;
-      const poner = c.corregir ? `${c.aviso ? `<span class="vz-tag vz-tag-amber">${c.aviso}</span>` : ''}<div class="rc-pon">En el programa: cambia el conteo de ${rcFmt(c.prog)} a <b>${rcFmt(c.unid)}</b></div><button type="button" class="rc-ok rc-mont" title="Márcalo cuando ya hayas puesto ${rcFmt(c.unid)} en el programa administrativo" onclick="rcMontar(${i},true)"><i class="fa-solid fa-check"></i> Ya lo monté</button>` : '';
+      if (c.est === 'mont') return `<span class="rc-sello"><i class="fa-solid fa-check"></i> Ya montado${c.recontado ? ': ' + rcFmt(c.unid) : ''}</span><span class="vz-mini"> ${rcEsc(c.mt.por)}, ${rcEsc(new Date(c.mt.ts).toLocaleDateString('es-CO'))}</span> <button type="button" class="vz-link" onclick="rcMontar(${i},false)">Deshacer</button>`;
+      const montar = c.corregir || (!c.recontado && (c.est === 'p1' || c.est === 'ajus'));
+      const poner = montar ? `${c.aviso ? `<span class="vz-tag vz-tag-amber">${c.aviso}</span>` : ''}${c.corregir ? `<div class="rc-pon">En el programa: cambia el conteo de ${rcFmt(c.prog)} a <b>${rcFmt(c.unid)}</b></div>` : ''}<button type="button" class="rc-ok rc-mont" title="Márcalo cuando ya lo hayas dejado bien en el programa administrativo" onclick="rcMontar(${i},true)"><i class="fa-solid fa-check"></i> Ya lo monté</button>` : '';
       const cambio = c.cambio ? `<span class="vz-tag vz-tag-amber">La existencia pasó de ${rcFmt(c.base)} a ${rcFmt(c.exis)}, revisar</span>` : '';
       if (c.est === 'acep' || c.est === 'ajus') return `${tag}${cambio}${poner}<span class="vz-mini"> ${rcEsc(c.ok.por)}, ${rcEsc(new Date(c.ok.ts).toLocaleDateString('es-CO'))}</span> <button type="button" class="vz-link" onclick="rcDecidir(${i},'')">Deshacer</button>`;
       if (c.final === 0 || c.est === 'aj') return tag + cambio + poner;
@@ -28268,7 +28277,9 @@ function _pachibaFormatoCOP(n) {
     }
     // La fila no se quita de la lista al marcarla: se pone verde ahí mismo, por si hay que deshacer
     function rcMontar(i, on) {
-      rcMover({ [`${i}_mt`]: { on, u: rcCalc(i).unid, a: RC.actId || '' } });
+      const c = rcCalc(i), m = { on, u: c.unid, a: RC.actId || '' };
+      if (!c.recontado) m.sr = 1;
+      rcMover({ [`${i}_mt`]: m });
       rcActualizarFila(i); rcPintarResumen();
     }
     function rcMoverConteo(i, n, u, f) {
